@@ -22,12 +22,10 @@ Tailwind v4, Canvas render layer + DOM overlay, no backend). Shipped so far:
 
 Known gaps confirmed by reading the code (not just the design doc's checklist):
 
-- **No overlap-safe lane packing.** `computeEventBoxes` places every event in a lane at
-  the same `centerY`. The demo already has two overlapping France spans (Second
-  Republic 1848–52, June Days 1848) that render tolerably by luck of tier sizing, not
-  by design. This breaks visibly once lanes get merged or Wikidata-populated.
-- **Touch targets are undersized.** Header zoom/fit buttons are 32px (`h-8 w-8`); the
-  lane drag handle and remove button are smaller still — below the 44px guideline.
+- ~~**No overlap-safe lane packing.**~~ **Fixed in the July 2026 design pass** — see
+  Batch 3's status note.
+- ~~**Touch targets are undersized.**~~ **Fixed in the July 2026 design pass** —
+  header buttons are 44px; lane handle/remove controls span the full row height.
 - **No PWA surface.** No `manifest.json`, no service worker, no touch icons.
   `index.html` sets `user-scalable=no` — defensible given in-app pinch-zoom, but it's
   an accessibility trade-off to be decided deliberately (see Batch 8), not an oversight.
@@ -112,6 +110,15 @@ to `demo1848` stamped `schemaVersion: 1`.
 ---
 
 ## Batch 3 — Overlap-safe lane packing *(new; implements the unbuilt half of DESIGN.md §5)*
+
+> **Status: shipped early (July 2026 design pass), with two deliberate deviations.**
+> Packing runs in year space over *all* events (zoom-independent, so lane heights
+> never jump while panning) rather than recomputing per visible window; and when a
+> lane holds both kinds, points get a dedicated top sub-row above the span rows.
+> Lane rows also now stretch to fill the viewport (sub-row unit clamped 48–84px),
+> which absorbed the "dead space below the lanes" complaint. Headers track the same
+> row geometry. Revisit visible-window recompute only if imported datasets make
+> global depth wasteful.
 
 **Goal:** overlapping spans within a lane stack onto sub-rows instead of drawing on top
 of each other. Not in the owner's theme list explicitly, but load-bearing: **merge
@@ -256,9 +263,9 @@ interaction.
 offline.
 
 **Concrete findings to fix (audited, not hypothetical):**
-- Touch targets under 44px: header `ToolButton` (32px), lane remove button, drag
-  handle. Fix by enlarging hit areas with invisible padding (`min-w-11 min-h-11`),
-  keeping visual glyph sizes unchanged.
+- ~~Touch targets under 44px~~ — **done early (July 2026 design pass)**: header
+  buttons are 44px; lane handle/remove stretch the full row height (width still
+  bounded by the 124px header column — acceptable).
 - Thumb reach: primary actions live in the top header / top-left column — a long reach
   one-handed. `SelectionCard` is already correctly bottom-anchored; extend that pattern
   by moving frequent actions to a bottom action bar rather than the top toolbar.

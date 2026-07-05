@@ -19,6 +19,8 @@ interface TimelineState {
   panX: number
   /** current canvas content width in CSS px */
   viewportWidth: number
+  /** height of the timeline view area; lane rows stretch to fill it */
+  viewportHeight: number
   /** true once the user pans/zooms; suspends auto-fit on resize */
   userTouched: boolean
   selectedId: string | null
@@ -28,6 +30,7 @@ interface TimelineState {
   setPanX: (panX: number) => void
   markTouched: () => void
   setViewport: (width: number) => void
+  setViewportHeight: (height: number) => void
   zoomBy: (factor: number) => void
   fitTo: () => void
   select: (id: string | null) => void
@@ -45,6 +48,7 @@ export const useTimelineStore = create<TimelineState>((set) => ({
   ppy: DEFAULT_PPY,
   panX: 0,
   viewportWidth: 0,
+  viewportHeight: 0,
   userTouched: false,
   selectedId: null,
   hoveredId: null,
@@ -59,6 +63,9 @@ export const useTimelineStore = create<TimelineState>((set) => ({
       const v = fitView(width, s.doc)
       return { viewportWidth: width, ppy: v.ppy, panX: v.panX }
     }),
+
+  setViewportHeight: (height) =>
+    set((s) => (s.viewportHeight === height ? s : { viewportHeight: height })),
 
   zoomBy: (factor) =>
     set((s) => {

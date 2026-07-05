@@ -6,8 +6,13 @@ import { resolveCategory, type Category } from '../categories'
 
 // Layout constants come from the theme so DOM and canvas stay row-aligned.
 export const AXIS_HEIGHT = layout.axisHeight
-export const LANE_HEIGHT = layout.laneHeight
 export const HEADER_WIDTH = layout.headerWidth
+
+/** Sub-row height bounds; lanes stretch to fill the viewport between them. */
+export const UNIT_MIN = 48
+export const UNIT_MAX = 84
+/** Height of the add-lane button row (h-9), reserved when distributing space. */
+export const ADD_LANE_H = 36
 
 const MIN_SPAN_W = 6
 
@@ -28,13 +33,20 @@ export interface LaneRow {
   index: number
   top: number
   height: number
-  centerY: number
+  /** height of one sub-row within this lane */
+  unit: number
+  subRows: number
+  /** span event id → sub-row index (spans pack greedily, below the point row) */
+  spanRowOf: Map<string, number>
+  /** sub-row index shared by all point events in this lane */
+  pointRow: number
 }
 
 export interface EventBox {
   event: TimelineEvent
   tier: Tier
   category: Category
+  subRow: number
   x: number
   y: number
   w: number
@@ -46,11 +58,66 @@ export function sortedLanes(doc: Timeline): Lane[] {
   return [...doc.lanes].sort((a, b) => a.order - b.order)
 }
 
-export function computeLaneRows(lanes: Lane[]): LaneRow[] {
+interface PackedLane {
+  spanRowOf: Map<string, number>
+  pointRow: number
+  subRows: number
+}
+
+/**
+ * Pack a lane's spans onto sub-rows (greedy interval packing in year space, so
+ * the result is zoom-independent). When a lane holds both kinds, points get a
+ * dedicated top sub-row so dots float above the bars instead of on them.
+ */
+function packLane(doc: Timeline, laneId: string): PackedLane {
+  const spans = doc.events
+    .filter((e) => e.laneId === laneId && e.kind === 'span')
+    .map((e) => ({ id: e.id, lo: eventStartYear(e), hi: eventEndYear(e) }))
+    .sort((a, b) => a.lo - b.lo || b.hi - a.hi)
+
+  const rowEnds: number[] = []
+  const spanRowOf = new Map<string, number>()
+  for (const s of spans) {
+    let r = rowEnds.findIndex((end) => s.lo >= end)
+    if (r === -1) {
+      r = rowEnds.length
+      rowEnds.push(s.hi)
+    } else {
+      rowEnds[r] = s.hi
+    }
+    spanRowOf.set(s.id, r)
+  }
+
+  const hasPoints = doc.events.some((e) => e.laneId === laneId && e.kind === 'point')
+  const spanOffset = hasPoints && rowEnds.length > 0 ? 1 : 0
+  if (spanOffset) for (const [id, r] of spanRowOf) spanRowOf.set(id, r + spanOffset)
+
+  return { spanRowOf, pointRow: 0, subRows: Math.max(1, rowEnds.length + spanOffset) }
+}
+
+/**
+ * Lane rows sized to fill the viewport: one sub-row per packed level, with the
+ * shared sub-row height stretched between UNIT_MIN and UNIT_MAX.
+ */
+export function computeLaneRows(doc: Timeline, viewportHeight: number): LaneRow[] {
+  const lanes = sortedLanes(doc)
+  const packed = lanes.map((lane) => packLane(doc, lane.id))
+  const total = packed.reduce((n, p) => n + p.subRows, 0) || 1
+  const avail = Math.max(0, viewportHeight - AXIS_HEIGHT - ADD_LANE_H)
+  const unit = Math.max(UNIT_MIN, Math.min(UNIT_MAX, Math.floor(avail / total)))
+
+  let top = AXIS_HEIGHT
   return lanes.map((lane, i) => {
-    const top = AXIS_HEIGHT + i * LANE_HEIGHT
-    return { lane, index: i, top, height: LANE_HEIGHT, centerY: top + LANE_HEIGHT / 2 }
+    const p = packed[i]
+    const height = p.subRows * unit
+    const row: LaneRow = { lane, index: i, top, height, unit, ...p }
+    top += height
+    return row
   })
+}
+
+function subRowCenter(row: LaneRow, subRow: number): number {
+  return row.top + (subRow + 0.5) * row.unit
 }
 
 /** Screen-space boxes for every event on a placed lane. */
@@ -70,20 +137,34 @@ export function computeEventBoxes(
     if (e.kind === 'point') {
       const r = POINT_R[tier]
       const cx = yearToX(eventStartYear(e), ppy, panX)
-      boxes.push({ event: e, tier, category, x: cx - r, y: row.centerY - r, w: r * 2, h: r * 2, centerY: row.centerY })
+      const cy = subRowCenter(row, row.pointRow)
+      boxes.push({
+        event: e,
+        tier,
+        category,
+        subRow: row.pointRow,
+        x: cx - r,
+        y: cy - r,
+        w: r * 2,
+        h: r * 2,
+        centerY: cy,
+      })
     } else {
       const h = SPAN_H[tier]
+      const subRow = row.spanRowOf.get(e.id) ?? 0
+      const cy = subRowCenter(row, subRow)
       const x0 = yearToX(eventStartYear(e), ppy, panX)
       const x1 = yearToX(eventEndYear(e), ppy, panX)
       boxes.push({
         event: e,
         tier,
         category,
+        subRow,
         x: x0,
-        y: row.centerY - h / 2,
+        y: cy - h / 2,
         w: Math.max(MIN_SPAN_W, x1 - x0),
         h,
-        centerY: row.centerY,
+        centerY: cy,
       })
     }
   }
@@ -99,12 +180,18 @@ export interface SpanIcon {
   labelStart: number
 }
 
-/** Where a span's category icon sits and where its label should begin. */
+/**
+ * Where a span's category icon sits and where its label should begin. When the
+ * span's start is scrolled off the left edge, the icon (and label) stick to the
+ * viewport edge as long as they still fit inside the visible part of the bar.
+ */
 export function spanIconLayout(b: EventBox): SpanIcon {
   const r = Math.min(8, b.h * 0.34)
-  const cx = b.x + 7 + r
+  const rawCx = b.x + 7 + r
+  const maxCx = b.x + b.w - r - 7
+  const cx = Math.min(Math.max(rawCx, r + 8), maxCx)
   const show = b.event.kind === 'span' && b.h >= 14 && b.w > r * 2 + 16
-  return { show, cx, cy: b.centerY, r, labelStart: show ? cx + r + 6 : b.x + 8 }
+  return { show, cx, cy: b.centerY, r, labelStart: show ? cx + r + 6 : Math.max(b.x, 0) + 8 }
 }
 
 /** Topmost-drawn box under a point, with touch padding. */

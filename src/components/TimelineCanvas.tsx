@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
-import { computeEventBoxes, computeLaneRows, hitTest, sortedLanes } from '../render/geometry'
+import { computeEventBoxes, computeLaneRows, hitTest } from '../render/geometry'
 import { drawTimeline } from '../render/draw'
 import { BASE_YEAR, clampPpy, xToYear } from '../lib/scale'
 
@@ -22,6 +22,7 @@ export function TimelineCanvas() {
   const doc = store((s) => s.doc)
   const ppy = store((s) => s.ppy)
   const panX = store((s) => s.panX)
+  const viewportHeight = store((s) => s.viewportHeight)
   const selectedId = store((s) => s.selectedId)
   const hoveredId = store((s) => s.hoveredId)
 
@@ -29,7 +30,7 @@ export function TimelineCanvas() {
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     const s = store.getState()
-    const rows = computeLaneRows(sortedLanes(s.doc))
+    const rows = computeLaneRows(s.doc, s.viewportHeight)
     const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
     drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId)
   }, [])
@@ -60,7 +61,7 @@ export function TimelineCanvas() {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, selectedId, hoveredId, draw])
+  }, [doc, ppy, panX, viewportHeight, selectedId, hoveredId, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {
@@ -184,7 +185,7 @@ export function TimelineCanvas() {
     if (n === 0 && e.pointerType === 'mouse') {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
-      const rows = computeLaneRows(sortedLanes(s.doc))
+      const rows = computeLaneRows(s.doc, s.viewportHeight)
       const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
       const hit = hitTest(boxes, p.x, p.y)
       s.setHovered(hit ? hit.event.id : null)
@@ -220,7 +221,7 @@ export function TimelineCanvas() {
         }
         lastTap.current = { t: now, x: p.x, y: p.y }
         const s = store.getState()
-        const rows = computeLaneRows(sortedLanes(s.doc))
+        const rows = computeLaneRows(s.doc, s.viewportHeight)
         const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
         const hit = hitTest(boxes, p.x, p.y)
         s.select(hit ? hit.event.id : null)

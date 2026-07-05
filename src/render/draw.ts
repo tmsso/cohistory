@@ -1,5 +1,5 @@
 import type { EventBox, LaneRow, Tier } from './geometry'
-import { AXIS_HEIGHT, LANE_HEIGHT, spanIconLayout } from './geometry'
+import { AXIS_HEIGHT, spanIconLayout } from './geometry'
 import { eventAlpha, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 import { formatYear } from '../lib/time'
 import { categoryColor } from '../categories'
@@ -54,14 +54,14 @@ export function drawTimeline(
   if (hoveredBox && hoveredId !== selectedId) drawMarker(ctx, hoveredBox, 'hover', 1)
   if (selectedBox) drawMarker(ctx, selectedBox, 'selected', 1)
 
-  drawLabels(ctx, width, rows, boxes, threshold, selectedId, hoveredId)
+  drawLabels(ctx, width, boxes, threshold, selectedId, hoveredId)
   drawAxis(ctx, dims, ppy, panX)
 }
 
 function drawLaneBands(ctx: CanvasRenderingContext2D, width: number, rows: LaneRow[]): void {
   for (const r of rows) {
     ctx.fillStyle = r.index % 2 === 1 ? palette.bandB : palette.bandA
-    ctx.fillRect(0, r.top, width, LANE_HEIGHT)
+    ctx.fillRect(0, r.top, width, r.height)
   }
 }
 
@@ -83,7 +83,7 @@ function drawEraBands(ctx: CanvasRenderingContext2D, dims: DrawDims, ppy: number
   const major = niceStep(ppy, 64)
   const yStart = Math.floor(xToYear(0, ppy, panX) / major) * major
   const yEnd = Math.ceil(xToYear(width, ppy, panX))
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.014)'
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.028)'
   for (let y = yStart; y <= yEnd; y += major) {
     if (Math.round(y / major) % 2 !== 0) continue
     const x0 = yearToX(y, ppy, panX)
@@ -227,22 +227,21 @@ interface Interval {
 function drawLabels(
   ctx: CanvasRenderingContext2D,
   width: number,
-  rows: LaneRow[],
   boxes: EventBox[],
   threshold: number,
   selectedId: string | null,
   hoveredId: string | null,
 ): void {
-  const byLane = new Map<string, EventBox[]>()
+  // Labels collide per sub-row: each packed level has its own horizontal band.
+  const bySubRow = new Map<string, EventBox[]>()
   for (const b of boxes) {
-    const list = byLane.get(b.event.laneId)
+    const key = `${b.event.laneId}#${b.subRow}`
+    const list = bySubRow.get(key)
     if (list) list.push(b)
-    else byLane.set(b.event.laneId, [b])
+    else bySubRow.set(key, [b])
   }
 
-  for (const row of rows) {
-    const list = byLane.get(row.lane.id)
-    if (!list) continue
+  for (const list of bySubRow.values()) {
     const ordered = [...list].sort((a, b) => {
       const ap = a.event.id === selectedId || a.event.id === hoveredId ? 1 : 0
       const bp = b.event.id === selectedId || b.event.id === hoveredId ? 1 : 0
@@ -263,9 +262,38 @@ function drawLabels(
       const textW = ctx.measureText(text).width
 
       const icon = spanIconLayout(b)
-      const insideRoom = b.event.kind === 'span' && b.w > textW + (icon.show ? icon.r * 2 + 22 : 16)
-      const labelX = insideRoom ? icon.labelStart : b.x + b.w + 6
-      const interval: Interval = { lo: Math.min(labelX, b.x) - 4, hi: labelX + textW + 8 }
+      // room left inside the bar after the (possibly viewport-clamped) icon
+      const insideRoom = b.event.kind === 'span' && b.x + b.w - icon.labelStart > textW + 10
+      let labelX = insideRoom ? icon.labelStart : b.x + b.w + 6
+      let interval: Interval = { lo: Math.min(labelX, b.x) - 4, hi: labelX + textW + 8 }
+
+      // flip to the marker's left when the label would run off the right edge
+      let drawText = text
+      if (!insideRoom && interval.hi > width) {
+        const leftX = Math.min(b.x, width) - textW - 6
+        if (leftX >= 4) {
+          labelX = leftX
+          interval = { lo: leftX - 4, hi: Math.min(b.x + b.w, width) }
+        } else {
+          // narrow screens: truncate into whichever side has more room
+          const rightRoom = width - (b.x + b.w + 6) - 10
+          const leftRoom = Math.min(b.x, width) - 10
+          const room = Math.max(rightRoom, leftRoom)
+          if (room >= 48) {
+            let t = text
+            while (t.length > 4 && ctx.measureText(`${t}…`).width > room) t = t.slice(0, -1)
+            drawText = `${t}…`
+            const tw = ctx.measureText(drawText).width
+            if (rightRoom >= leftRoom) {
+              labelX = b.x + b.w + 6
+              interval = { lo: Math.min(labelX, b.x) - 4, hi: labelX + tw + 8 }
+            } else {
+              labelX = Math.min(b.x, width) - tw - 6
+              interval = { lo: labelX - 4, hi: Math.min(b.x + b.w, width) }
+            }
+          }
+        }
+      }
 
       if (!forced && (interval.hi > width || overlaps(placed, interval))) continue
       placed.push(interval)
@@ -275,9 +303,9 @@ function drawLabels(
       ctx.lineWidth = 3
       ctx.lineJoin = 'round'
       ctx.strokeStyle = LABEL_OUTLINE
-      ctx.strokeText(text, labelX, row.centerY)
+      ctx.strokeText(drawText, labelX, b.centerY)
       ctx.fillStyle = color
-      ctx.fillText(text, labelX, row.centerY)
+      ctx.fillText(drawText, labelX, b.centerY)
       ctx.globalAlpha = 1
     }
   }

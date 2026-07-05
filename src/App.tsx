@@ -8,8 +8,8 @@ export default function App() {
   const fitTo = useTimelineStore((s) => s.fitTo)
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface text-ink">
-      <header className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-3">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface text-ink">
+      <header className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2.5">
         <div className="min-w-0">
           <h1 className="truncate text-[17px] font-semibold leading-tight tracking-[-0.01em]">
             {title}
@@ -28,14 +28,14 @@ export default function App() {
           <button
             type="button"
             onClick={fitTo}
-            className="h-8 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-semibold tracking-wide text-ink-muted transition-colors hover:border-line2 hover:text-ink active:bg-line"
+            className="h-11 rounded-lg border border-line bg-surface px-3 text-[11px] font-semibold tracking-wide text-ink-muted transition-colors hover:border-line2 hover:text-ink active:bg-line"
           >
             FIT
           </button>
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1">
         <TimelineView />
       </main>
 
@@ -58,7 +58,7 @@ function ToolButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-lg leading-none text-ink-muted transition-colors hover:border-line2 hover:text-ink active:bg-line"
+      className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface text-lg leading-none text-ink-muted transition-colors hover:border-line2 hover:text-ink active:bg-line"
     >
       {children}
     </button>

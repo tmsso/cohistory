@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
-import { AXIS_HEIGHT, HEADER_WIDTH, LANE_HEIGHT, sortedLanes } from '../render/geometry'
+import { AXIS_HEIGHT, HEADER_WIDTH, type LaneRow } from '../render/geometry'
 
 const LONG_PRESS_MS = 220
 const CANCEL_MOVE = 10
@@ -15,14 +15,12 @@ interface DragState {
 }
 
 /** Sticky lane headers with drag-to-reorder, rename, and remove. */
-export function LaneHeaders() {
-  const doc = useTimelineStore((s) => s.doc)
+export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
   const reorderLanes = useTimelineStore((s) => s.reorderLanes)
   const renameLane = useTimelineStore((s) => s.renameLane)
   const removeLane = useTimelineStore((s) => s.removeLane)
   const addLane = useTimelineStore((s) => s.addLane)
 
-  const lanes = sortedLanes(doc)
   const rowsRef = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -30,10 +28,10 @@ export function LaneHeaders() {
   const pressStart = useRef<{ x: number; y: number } | null>(null)
 
   const rowsTop = () => rowsRef.current?.getBoundingClientRect().top ?? 0
-  const clampIndex = (i: number) => Math.max(0, Math.min(lanes.length - 1, i))
+  const localTop = (i: number) => rows[i].top - AXIS_HEIGHT
 
   const begin = (from: number, id: string, clientY: number) => {
-    const top = from * LANE_HEIGHT
+    const top = localTop(from)
     setDrag({ id, from, grabDy: clientY - rowsTop() - top, top, target: from })
   }
 
@@ -71,7 +69,9 @@ export function LaneHeaders() {
       return
     }
     const top = e.clientY - rowsTop() - drag.grabDy
-    const target = clampIndex(Math.floor((top + LANE_HEIGHT / 2) / LANE_HEIGHT))
+    const centerY = top + rows[drag.from].height / 2
+    const idx = rows.findIndex((r) => centerY < r.top - AXIS_HEIGHT + r.height)
+    const target = idx === -1 ? rows.length - 1 : Math.max(0, idx)
     setDrag({ ...drag, top, target })
   }
 
@@ -96,15 +96,16 @@ export function LaneHeaders() {
       <div style={{ height: AXIS_HEIGHT }} className="border-b border-line bg-panel" />
 
       <div ref={rowsRef} className="relative">
-        {lanes.map((lane, i) => {
+        {rows.map((row, i) => {
+          const lane = row.lane
           const isDragging = drag?.id === lane.id
           return (
             <div
               key={lane.id}
               data-testid="lane-header"
               data-lane-id={lane.id}
-              style={{ height: LANE_HEIGHT, touchAction: 'none' }}
-              className={`group flex items-center gap-1.5 border-b border-line px-2 ${
+              style={{ height: row.height, touchAction: 'none' }}
+              className={`group flex items-stretch border-b border-line ${
                 isDragging ? 'opacity-30' : ''
               }`}
               onPointerDown={(e) => onRowPointerDown(e, i, lane.id)}
@@ -115,7 +116,7 @@ export function LaneHeaders() {
               <span
                 data-handle
                 aria-label="Drag to reorder"
-                className="cursor-grab touch-none select-none px-0.5 text-ink-faint active:cursor-grabbing"
+                className="flex cursor-grab touch-none select-none items-center px-2 text-ink-faint active:cursor-grabbing"
               >
                 ⠿
               </span>
@@ -132,15 +133,15 @@ export function LaneHeaders() {
                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                     if (e.key === 'Escape') setEditing(null)
                   }}
-                  className="min-w-0 flex-1 rounded border border-line2 bg-surface px-1 py-0.5 text-[13px] text-ink outline-none"
+                  className="my-auto min-w-0 flex-1 rounded border border-line2 bg-surface px-1 py-0.5 text-[13px] text-ink outline-none"
                 />
               ) : (
                 <button
                   type="button"
                   onDoubleClick={() => setEditing(lane.id)}
-                  className="line-clamp-2 min-w-0 flex-1 text-left text-[13px] font-semibold leading-[1.15] text-ink"
+                  className="min-w-0 flex-1 text-left text-[13px] font-semibold leading-[1.15] text-ink"
                 >
-                  {lane.title}
+                  <span className="line-clamp-2">{lane.title}</span>
                 </button>
               )}
               <button
@@ -148,7 +149,7 @@ export function LaneHeaders() {
                 aria-label={`Remove ${lane.title}`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => removeLane(lane.id)}
-                className="shrink-0 rounded px-1 text-sm leading-none text-ink-faint opacity-0 transition-opacity hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
+                className="flex shrink-0 items-center rounded px-2 text-sm leading-none text-ink-faint opacity-0 transition-opacity hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
               >
                 ✕
               </button>
@@ -160,18 +161,18 @@ export function LaneHeaders() {
           <>
             <div
               className="pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded bg-accent"
-              style={{ top: drag.target * LANE_HEIGHT - 1 }}
+              style={{ top: localTop(drag.target) - 1 }}
             />
             <div
               className="pointer-events-none absolute inset-x-1 z-20 flex items-center gap-1.5 rounded-lg border border-accent/70 bg-panel px-2 shadow-2xl"
               style={{
-                height: LANE_HEIGHT - 6,
+                height: rows[drag.from].height - 6,
                 top: drag.top + 3,
               }}
             >
               <span className="text-ink-faint">⠿</span>
               <span className="line-clamp-2 text-[13px] font-semibold leading-[1.15] text-ink">
-                {doc.lanes.find((l) => l.id === drag.id)?.title}
+                {rows.find((r) => r.lane.id === drag.id)?.lane.title}
               </span>
             </div>
           </>
