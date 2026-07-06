@@ -15,6 +15,11 @@ type MarkerState = 'normal' | 'hover' | 'selected'
 
 const GLYPH_DARK = 'rgba(12, 17, 23, 0.9)'
 const LABEL_OUTLINE = 'rgba(8, 12, 17, 0.82)'
+const LABEL_OUTLINE_CLEAR = 'rgba(8, 12, 17, 0)'
+/** Width of the fade-out band on clipped labels. */
+const LABEL_FADE_W = 20
+/** Below this much room a faded label stub isn't worth drawing. */
+const MIN_FADE_ROOM = 30
 const TIER_LABEL: Record<Tier, string> = { high: '#E6EDF3', mid: '#CBD5DF', low: '#CBD5DF' }
 const TIER_LABEL_SIZE: Record<Tier, number> = { high: 12, mid: 11, low: 11 }
 const TIER_LABEL_WEIGHT: Record<Tier, number> = { high: 600, mid: 500, low: 500 }
@@ -261,54 +266,68 @@ function drawLabels(
       const text = b.event.title
       const textW = ctx.measureText(text).width
 
+      // Labels never flip or jump sides: they sit inside the bar (spans with
+      // room) or to the marker's right, and overflow fades to transparent at
+      // the shape/viewport edge. Hover or selection reveals the full text.
       const icon = spanIconLayout(b)
-      // room left inside the bar after the (possibly viewport-clamped) icon
-      const insideRoom = b.event.kind === 'span' && b.x + b.w - icon.labelStart > textW + 10
-      let labelX = insideRoom ? icon.labelStart : b.x + b.w + 6
-      let interval: Interval = { lo: Math.min(labelX, b.x) - 4, hi: labelX + textW + 8 }
+      const insideAvail = Math.min(b.x + b.w - 8, width - 4) - icon.labelStart
+      const inside =
+        b.event.kind === 'span' && (insideAvail >= textW + 2 || insideAvail >= MIN_FADE_ROOM)
 
-      // flip to the marker's left when the label would run off the right edge
-      let drawText = text
-      if (!insideRoom && interval.hi > width) {
-        const leftX = Math.min(b.x, width) - textW - 6
-        if (leftX >= 4) {
-          labelX = leftX
-          interval = { lo: leftX - 4, hi: Math.min(b.x + b.w, width) }
-        } else {
-          // narrow screens: truncate into whichever side has more room
-          const rightRoom = width - (b.x + b.w + 6) - 10
-          const leftRoom = Math.min(b.x, width) - 10
-          const room = Math.max(rightRoom, leftRoom)
-          if (room >= 48) {
-            let t = text
-            while (t.length > 4 && ctx.measureText(`${t}…`).width > room) t = t.slice(0, -1)
-            drawText = `${t}…`
-            const tw = ctx.measureText(drawText).width
-            if (rightRoom >= leftRoom) {
-              labelX = b.x + b.w + 6
-              interval = { lo: Math.min(labelX, b.x) - 4, hi: labelX + tw + 8 }
-            } else {
-              labelX = Math.min(b.x, width) - tw - 6
-              interval = { lo: labelX - 4, hi: Math.min(b.x + b.w, width) }
-            }
-          }
-        }
+      let labelX = inside ? icon.labelStart : b.x + b.w + 6
+      const avail = inside ? insideAvail : width - 4 - labelX
+      const clipped = textW > avail
+      let drawnW = Math.min(textW, avail)
+
+      if (forced) {
+        // reveal the full title, shifted left only as far as the viewport needs
+        labelX = Math.max(4, Math.min(labelX, width - textW - 6))
+        drawnW = textW
+      } else if (clipped && avail < MIN_FADE_ROOM) {
+        continue
       }
 
-      if (!forced && (interval.hi > width || overlaps(placed, interval))) continue
+      const interval: Interval = { lo: Math.min(labelX, b.x) - 4, hi: labelX + drawnW + 8 }
+      if (!forced && overlaps(placed, interval)) continue
       placed.push(interval)
 
-      const color = forced ? palette.accent : insideRoom ? '#EFF4FA' : TIER_LABEL[b.tier]
+      const color = forced ? palette.accent : inside ? '#EFF4FA' : TIER_LABEL[b.tier]
+      const fade = clipped && !forced
       ctx.globalAlpha = a
       ctx.lineWidth = 3
       ctx.lineJoin = 'round'
-      ctx.strokeStyle = LABEL_OUTLINE
-      ctx.strokeText(drawText, labelX, b.centerY)
-      ctx.fillStyle = color
-      ctx.fillText(drawText, labelX, b.centerY)
+      ctx.strokeStyle = fade
+        ? fadeGradient(ctx, LABEL_OUTLINE, LABEL_OUTLINE_CLEAR, labelX, avail)
+        : LABEL_OUTLINE
+      ctx.strokeText(text, labelX, b.centerY)
+      ctx.fillStyle = fade ? fadeGradient(ctx, color, withAlpha(color, 0), labelX, avail) : color
+      ctx.fillText(text, labelX, b.centerY)
       ctx.globalAlpha = 1
     }
   }
+}
+
+/**
+ * Horizontal gradient that keeps a label solid until the last LABEL_FADE_W px
+ * of its available room, then fades it to transparent. Glyph fragments past
+ * the end render fully transparent, so no clip rect is needed.
+ */
+function fadeGradient(
+  ctx: CanvasRenderingContext2D,
+  solid: string,
+  clear: string,
+  labelX: number,
+  avail: number,
+): CanvasGradient {
+  const g = ctx.createLinearGradient(
+    labelX + Math.max(0, avail - LABEL_FADE_W),
+    0,
+    labelX + avail,
+    0,
+  )
+  g.addColorStop(0, solid)
+  g.addColorStop(1, clear)
+  return g
 }
 
 function overlaps(placed: Interval[], next: Interval): boolean {
