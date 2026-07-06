@@ -161,10 +161,15 @@ destructive actions are recoverable.
   fade/slide), and the selection card mount/unmount. Hand-rolled CSS transitions via a
   small presence hook — no Framer Motion; these need eased enter/exit, not spring physics.
 - A real loading skeleton for Batch 2's boot gap.
+- `SelectionCard.tsx`: a "Learn more ↗" link per event — Wikipedia search URL built
+  from the event title (`en.wikipedia.org/w/index.php?search=…`), falling back to a
+  Google search link. Pure URL construction, no fetch, no licensing questions; Batch 10
+  upgrades it to the exact article + a one-sentence teaser.
 
 **Acceptance:** onboarding shows once per browser unless reset; lane deletion is
 undoable within 5s; `fitTo`, lane add/remove, and selection card animate; onboarding
-text passes 4.5:1 contrast on the dark theme.
+text passes 4.5:1 contrast on the dark theme; every event's card links out to a
+relevant resource in a new tab.
 
 **Size:** M.
 
@@ -345,6 +350,11 @@ date range into real events — the foundation Batch 11's UX sits on.
   CC0); add a "Data: Wikidata contributors" credit on an About screen as good practice.
   **Do not** pull Wikipedia prose in this batch — CC-BY-SA attribution + share-alike is
   a separate, deliberate decision (see IDEAS.md).
+- Upgrade Batch 4's "Learn more" link: events with a `sourceRef` link straight to their
+  Wikipedia article (sitelink) and show the one-sentence Wikidata *description* (CC0)
+  as a teaser on the selection card; title-search/Google stays as the fallback for
+  hand-authored events. A richer teaser (Wikipedia extract) is CC-BY-SA — deliberately
+  deferred, see IDEAS.md.
 - Validate end-to-end with two smoke-test QIDs (e.g. France, Japan); user-facing search
   is Batch 11's job — this batch proves the pipeline.
 
