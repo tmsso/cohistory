@@ -240,7 +240,7 @@ function drawLabels(
   // Labels collide per sub-row: each packed level has its own horizontal band.
   const bySubRow = new Map<string, EventBox[]>()
   for (const b of boxes) {
-    const key = `${b.event.laneId}#${b.subRow}`
+    const key = `${b.rowId}#${b.subRow}`
     const list = bySubRow.get(key)
     if (list) list.push(b)
     else bySubRow.set(key, [b])

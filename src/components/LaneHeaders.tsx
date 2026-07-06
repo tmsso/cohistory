@@ -5,6 +5,8 @@ import { AXIS_HEIGHT, HEADER_WIDTH, type LaneRow } from '../render/geometry'
 
 const LONG_PRESS_MS = 220
 const CANCEL_MOVE = 10
+/** Width of the vertical group rail that expanded parents get. */
+const RAIL_W = 18
 
 interface DragState {
   id: string
@@ -14,12 +16,34 @@ interface DragState {
   target: number
 }
 
-/** Sticky lane headers with drag-to-reorder, rename, and remove. */
+/** Consecutive child rows of one expanded parent. */
+interface GroupSegment {
+  parentId: string
+  start: number
+  end: number // inclusive
+}
+
+function groupSegments(rows: LaneRow[]): GroupSegment[] {
+  const out: GroupSegment[] = []
+  for (let i = 0; i < rows.length; i++) {
+    const pid = rows[i].lane.parentId
+    if (rows[i].depth === 0 || pid == null) continue
+    const last = out.at(-1)
+    if (last && last.parentId === pid && last.end === i - 1) last.end = i
+    else out.push({ parentId: pid, start: i, end: i })
+  }
+  return out
+}
+
+/** Sticky lane headers with drill-down, drag-to-reorder, rename, and remove. */
 export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
+  const lanes = useTimelineStore((s) => s.doc.lanes)
   const reorderLanes = useTimelineStore((s) => s.reorderLanes)
   const renameLane = useTimelineStore((s) => s.renameLane)
   const removeLane = useTimelineStore((s) => s.removeLane)
   const addLane = useTimelineStore((s) => s.addLane)
+  const expandLane = useTimelineStore((s) => s.expandLane)
+  const collapseLane = useTimelineStore((s) => s.collapseLane)
 
   const rowsRef = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
@@ -29,6 +53,10 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
 
   const rowsTop = () => rowsRef.current?.getBoundingClientRect().top ?? 0
   const localTop = (i: number) => rows[i].top - AXIS_HEIGHT
+  const hasKids = (laneId: string) => lanes.some((l) => l.parentId === laneId)
+  const laneTitle = (laneId: string) => lanes.find((l) => l.id === laneId)?.title ?? ''
+
+  const segments = groupSegments(rows)
 
   const begin = (from: number, id: string, clientY: number) => {
     const top = localTop(from)
@@ -70,8 +98,18 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
     }
     const top = e.clientY - rowsTop() - drag.grabDy
     const centerY = top + rows[drag.from].height / 2
-    const idx = rows.findIndex((r) => centerY < r.top - AXIS_HEIGHT + r.height)
-    const target = idx === -1 ? rows.length - 1 : Math.max(0, idx)
+    // reordering stays within the dragged lane's sibling group
+    const pid = rows[drag.from].lane.parentId
+    let target = drag.from
+    let best = Infinity
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].lane.parentId !== pid) continue
+      const d = Math.abs(rows[i].top - AXIS_HEIGHT + rows[i].height / 2 - centerY)
+      if (d < best) {
+        best = d
+        target = i
+      }
+    }
     setDrag({ ...drag, top, target })
   }
 
@@ -83,8 +121,8 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
     }
   }
 
-  const startAdd = () => {
-    const id = addLane()
+  const startAdd = (parentId?: string) => {
+    const id = addLane(parentId)
     setEditing(id)
   }
 
@@ -99,12 +137,17 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
         {rows.map((row, i) => {
           const lane = row.lane
           const isDragging = drag?.id === lane.id
+          const expandable = row.depth === 0 && hasKids(lane.id)
           return (
             <div
               key={lane.id}
               data-testid="lane-header"
               data-lane-id={lane.id}
-              style={{ height: row.height, touchAction: 'none' }}
+              style={{
+                height: row.height,
+                touchAction: 'none',
+                paddingLeft: row.depth * RAIL_W,
+              }}
               className={`group flex items-stretch border-b border-line ${
                 isDragging ? 'opacity-30' : ''
               }`}
@@ -124,6 +167,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                 <input
                   autoFocus
                   defaultValue={lane.title}
+                  onFocus={(e) => e.target.select()}
                   onPointerDown={(e) => e.stopPropagation()}
                   onBlur={(e) => {
                     renameLane(lane.id, e.target.value.trim() || lane.title)
@@ -144,14 +188,66 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                   <span className="line-clamp-2">{lane.title}</span>
                 </button>
               )}
+              {expandable ? (
+                // parents expand; removal requires opening the group first
+                <button
+                  type="button"
+                  aria-label={`Expand ${lane.title}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => expandLane(lane.id)}
+                  className="flex shrink-0 items-center px-2 text-[12px] text-ink-muted transition-colors hover:text-ink"
+                >
+                  ▸
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Remove ${lane.title}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => removeLane(lane.id)}
+                  className="flex shrink-0 items-center rounded px-2 text-sm leading-none text-ink-faint opacity-0 transition-opacity hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          )
+        })}
+
+        {/* Group rails: one per expanded parent, spanning its child rows.
+            Tap the rail to collapse; the + at its foot adds a sub-lane. */}
+        {segments.map((seg) => {
+          const top = localTop(seg.start)
+          const height = rows[seg.end].top + rows[seg.end].height - rows[seg.start].top
+          return (
+            <div
+              key={seg.parentId}
+              className="absolute left-0 z-10 flex flex-col border-b border-r border-line bg-panel"
+              style={{ top, height, width: RAIL_W }}
+            >
               <button
                 type="button"
-                aria-label={`Remove ${lane.title}`}
+                aria-label={`Collapse ${laneTitle(seg.parentId)}`}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => removeLane(lane.id)}
-                className="flex shrink-0 items-center rounded px-2 text-sm leading-none text-ink-faint opacity-0 transition-opacity hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
+                onClick={() => collapseLane(seg.parentId)}
+                className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-hidden pt-1.5 text-accent transition-colors hover:bg-line/40"
               >
-                ✕
+                <span className="text-[10px] leading-none">▾</span>
+                <span
+                  className="text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-muted"
+                  style={{ writingMode: 'vertical-rl' }}
+                >
+                  {laneTitle(seg.parentId)}
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Add sub-lane to ${laneTitle(seg.parentId)}`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => startAdd(seg.parentId)}
+                className="flex h-8 shrink-0 items-center justify-center border-t border-line text-[13px] leading-none text-ink-faint transition-colors hover:bg-line/40 hover:text-ink"
+              >
+                +
               </button>
             </div>
           )
@@ -181,7 +277,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
 
       <button
         type="button"
-        onClick={startAdd}
+        onClick={() => startAdd()}
         className="flex h-9 w-full items-center gap-1.5 border-b border-line px-3 text-[12px] font-medium text-ink-muted transition-colors hover:bg-line/40 hover:text-ink"
       >
         <span className="text-base leading-none">+</span> Add lane

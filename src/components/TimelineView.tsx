@@ -8,6 +8,7 @@ import { TimelineCanvas } from './TimelineCanvas'
 export function TimelineView() {
   const doc = useTimelineStore((s) => s.doc)
   const viewportHeight = useTimelineStore((s) => s.viewportHeight)
+  const expandedLaneIds = useTimelineStore((s) => s.expandedLaneIds)
   const setViewportHeight = useTimelineStore((s) => s.setViewportHeight)
   const outerRef = useRef<HTMLDivElement>(null)
 
@@ -20,7 +21,7 @@ export function TimelineView() {
     return () => ro.disconnect()
   }, [setViewportHeight])
 
-  const rows = computeLaneRows(doc, viewportHeight)
+  const rows = computeLaneRows(doc, viewportHeight, expandedLaneIds)
   const last = rows.at(-1)
   const contentHeight = last ? last.top + last.height : AXIS_HEIGHT
 

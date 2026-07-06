@@ -1,5 +1,6 @@
 import type { Lane, Timeline, TimelineEvent } from '../types/timeline'
 import { eventEndYear, eventStartYear } from '../lib/time'
+import { subtreeIds, visibleLanes } from '../lib/lanes'
 import { yearToX } from '../lib/scale'
 import { layout } from '../theme'
 import { resolveCategory, type Category } from '../categories'
@@ -30,6 +31,10 @@ export const POINT_R: Record<Tier, number> = { high: 8, mid: 6.5, low: 5 }
 
 export interface LaneRow {
   lane: Lane
+  /** nesting depth: 0 for top-level, 1+ for children of expanded lanes */
+  depth: number
+  /** every lane id whose events render in this row (self + collapsed descendants) */
+  laneIds: string[]
   index: number
   top: number
   height: number
@@ -46,16 +51,14 @@ export interface EventBox {
   event: TimelineEvent
   tier: Tier
   category: Category
+  /** lane id of the visible row hosting this event (differs from event.laneId when pooled) */
+  rowId: string
   subRow: number
   x: number
   y: number
   w: number
   h: number
   centerY: number
-}
-
-export function sortedLanes(doc: Timeline): Lane[] {
-  return [...doc.lanes].sort((a, b) => a.order - b.order)
 }
 
 interface PackedLane {
@@ -65,13 +68,14 @@ interface PackedLane {
 }
 
 /**
- * Pack a lane's spans onto sub-rows (greedy interval packing in year space, so
- * the result is zoom-independent). When a lane holds both kinds, points get a
- * dedicated top sub-row so dots float above the bars instead of on them.
+ * Pack a row's spans onto sub-rows (greedy interval packing in year space, so
+ * the result is zoom-independent). A collapsed subtree's events pool into one
+ * row, so packing runs over every lane id the row hosts. When a row holds both
+ * kinds, points get a dedicated top sub-row so dots float above the bars.
  */
-function packLane(doc: Timeline, laneId: string): PackedLane {
+function packLane(doc: Timeline, laneIds: string[]): PackedLane {
   const spans = doc.events
-    .filter((e) => e.laneId === laneId && e.kind === 'span')
+    .filter((e) => laneIds.includes(e.laneId) && e.kind === 'span')
     .map((e) => ({ id: e.id, lo: eventStartYear(e), hi: eventEndYear(e) }))
     .sort((a, b) => a.lo - b.lo || b.hi - a.hi)
 
@@ -88,7 +92,7 @@ function packLane(doc: Timeline, laneId: string): PackedLane {
     spanRowOf.set(s.id, r)
   }
 
-  const hasPoints = doc.events.some((e) => e.laneId === laneId && e.kind === 'point')
+  const hasPoints = doc.events.some((e) => laneIds.includes(e.laneId) && e.kind === 'point')
   const spanOffset = hasPoints && rowEnds.length > 0 ? 1 : 0
   if (spanOffset) for (const [id, r] of spanRowOf) spanRowOf.set(id, r + spanOffset)
 
@@ -97,20 +101,36 @@ function packLane(doc: Timeline, laneId: string): PackedLane {
 
 /**
  * Lane rows sized to fill the viewport: one sub-row per packed level, with the
- * shared sub-row height stretched between UNIT_MIN and UNIT_MAX.
+ * shared sub-row height stretched between UNIT_MIN and UNIT_MAX. An expanded
+ * lane's row is replaced by its children's rows; a collapsed lane's row hosts
+ * its whole subtree's events.
  */
-export function computeLaneRows(doc: Timeline, viewportHeight: number): LaneRow[] {
-  const lanes = sortedLanes(doc)
-  const packed = lanes.map((lane) => packLane(doc, lane.id))
+export function computeLaneRows(
+  doc: Timeline,
+  viewportHeight: number,
+  expandedIds: readonly string[] = [],
+): LaneRow[] {
+  const visible = visibleLanes(doc, expandedIds)
+  const hosted = visible.map((v) => subtreeIds(doc, v.lane.id))
+  const packed = hosted.map((ids) => packLane(doc, ids))
   const total = packed.reduce((n, p) => n + p.subRows, 0) || 1
   const avail = Math.max(0, viewportHeight - AXIS_HEIGHT - ADD_LANE_H)
   const unit = Math.max(UNIT_MIN, Math.min(UNIT_MAX, Math.floor(avail / total)))
 
   let top = AXIS_HEIGHT
-  return lanes.map((lane, i) => {
+  return visible.map((v, i) => {
     const p = packed[i]
     const height = p.subRows * unit
-    const row: LaneRow = { lane, index: i, top, height, unit, ...p }
+    const row: LaneRow = {
+      lane: v.lane,
+      depth: v.depth,
+      laneIds: hosted[i],
+      index: i,
+      top,
+      height,
+      unit,
+      ...p,
+    }
     top += height
     return row
   })
@@ -127,7 +147,7 @@ export function computeEventBoxes(
   ppy: number,
   panX: number,
 ): EventBox[] {
-  const rowByLane = new Map(rows.map((r) => [r.lane.id, r]))
+  const rowByLane = new Map(rows.flatMap((r) => r.laneIds.map((id) => [id, r] as const)))
   const boxes: EventBox[] = []
   for (const e of doc.events) {
     const row = rowByLane.get(e.laneId)
@@ -142,6 +162,7 @@ export function computeEventBoxes(
         event: e,
         tier,
         category,
+        rowId: row.lane.id,
         subRow: row.pointRow,
         x: cx - r,
         y: cy - r,
@@ -159,6 +180,7 @@ export function computeEventBoxes(
         event: e,
         tier,
         category,
+        rowId: row.lane.id,
         subRow,
         x: x0,
         y: cy - h / 2,

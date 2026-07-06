@@ -23,6 +23,7 @@ export function TimelineCanvas() {
   const ppy = store((s) => s.ppy)
   const panX = store((s) => s.panX)
   const viewportHeight = store((s) => s.viewportHeight)
+  const expandedLaneIds = store((s) => s.expandedLaneIds)
   const selectedId = store((s) => s.selectedId)
   const hoveredId = store((s) => s.hoveredId)
 
@@ -30,7 +31,7 @@ export function TimelineCanvas() {
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     const s = store.getState()
-    const rows = computeLaneRows(s.doc, s.viewportHeight)
+    const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)
     const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
     drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId)
   }, [])
@@ -61,7 +62,7 @@ export function TimelineCanvas() {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, viewportHeight, selectedId, hoveredId, draw])
+  }, [doc, ppy, panX, viewportHeight, expandedLaneIds, selectedId, hoveredId, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {
@@ -185,7 +186,7 @@ export function TimelineCanvas() {
     if (n === 0 && e.pointerType === 'mouse') {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
-      const rows = computeLaneRows(s.doc, s.viewportHeight)
+      const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)
       const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
       const hit = hitTest(boxes, p.x, p.y)
       s.setHovered(hit ? hit.event.id : null)
@@ -221,7 +222,7 @@ export function TimelineCanvas() {
         }
         lastTap.current = { t: now, x: p.x, y: p.y }
         const s = store.getState()
-        const rows = computeLaneRows(s.doc, s.viewportHeight)
+        const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)
         const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
         const hit = hitTest(boxes, p.x, p.y)
         s.select(hit ? hit.event.id : null)

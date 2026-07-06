@@ -11,6 +11,9 @@ export const demo1848: Timeline = {
     { id: 'lane_france', kind: 'region', title: 'France', order: 0, parentId: null },
     { id: 'lane_german', kind: 'region', title: 'German States', order: 1, parentId: null },
     { id: 'lane_habsburg', kind: 'region', title: 'Habsburg Empire', order: 2, parentId: null },
+    // drill-down example: expanding Habsburg reveals these (order is sibling-relative)
+    { id: 'lane_hb_vienna', kind: 'region', title: 'Vienna Court', order: 0, parentId: 'lane_habsburg' },
+    { id: 'lane_hb_hungary', kind: 'region', title: 'Hungary', order: 1, parentId: 'lane_habsburg' },
     { id: 'lane_italy', kind: 'region', title: 'Italian States', order: 3, parentId: null },
     { id: 'lane_britain', kind: 'region', title: 'Britain & Ireland', order: 4, parentId: null },
     { id: 'lane_india', kind: 'region', title: 'India', order: 5, parentId: null },
@@ -56,22 +59,31 @@ export const demo1848: Timeline = {
       title: 'Friedrich Wilhelm IV refuses the crown', date: { year: 1849, month: 4, day: 3 },
     },
 
-    // Habsburg Empire
+    // Habsburg Empire — events live on the child lanes; collapsed, they pool
+    // into the parent row (Phase 4 drill-down).
     {
-      id: 'ev_at_vienna', laneId: 'lane_habsburg', kind: 'point', importance: 80,
+      id: 'ev_at_vienna', laneId: 'lane_hb_vienna', kind: 'point', importance: 80,
       title: 'Vienna Uprising', date: { year: 1848, month: 3, day: 13 },
     },
     {
-      id: 'ev_at_metternich', laneId: 'lane_habsburg', kind: 'point', importance: 76,
+      id: 'ev_at_metternich', laneId: 'lane_hb_vienna', kind: 'point', importance: 76,
       title: 'Metternich flees', category: 'politics', date: { year: 1848, month: 3, day: 13 },
     },
     {
-      id: 'ev_at_hungary', laneId: 'lane_habsburg', kind: 'span', importance: 90,
+      id: 'ev_at_fj', laneId: 'lane_hb_vienna', kind: 'point', importance: 70,
+      title: 'Franz Joseph I accedes', date: { year: 1848, month: 12, day: 2 },
+    },
+    {
+      id: 'ev_at_hungary', laneId: 'lane_hb_hungary', kind: 'span', importance: 90,
       title: 'Hungarian Revolution', start: { year: 1848, month: 3, day: 15 }, end: { year: 1849, month: 10, day: 4 },
     },
     {
-      id: 'ev_at_fj', laneId: 'lane_habsburg', kind: 'point', importance: 70,
-      title: 'Franz Joseph I accedes', date: { year: 1848, month: 12, day: 2 },
+      id: 'ev_hu_april', laneId: 'lane_hb_hungary', kind: 'point', importance: 66, category: 'politics',
+      title: 'April Laws sanctioned', date: { year: 1848, month: 4, day: 11 },
+    },
+    {
+      id: 'ev_hu_vilagos', laneId: 'lane_hb_hungary', kind: 'point', importance: 70, category: 'war',
+      title: 'Surrender at Világos', date: { year: 1849, month: 8, day: 13 },
     },
 
     // Italian States

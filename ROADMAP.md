@@ -54,7 +54,16 @@ rather than quietly designed around.
 
 ---
 
-## Batch 1 — Vertical drill-down *(next; absorbs DESIGN.md Phase 4)*
+## Batch 1 — Vertical drill-down *(absorbs DESIGN.md Phase 4)*
+
+> **Status: shipped (July 2026)**, with two deliberate deviations: the expanded
+> parent is represented by a slim vertical rail along the group's left edge
+> (collapse tap target + rotated title + "add sub-lane" at its foot) rather than
+> a header row, so children rows stay canvas-aligned without spending a full row
+> on the parent; and lanes with children show the expand chevron *instead of*
+> the remove ✕ — deleting a whole subtree in one tap is too destructive before
+> Batch 4's undo, so a parent must be emptied (or its children removed) first.
+> Verified by `scripts/test-drilldown.mjs`.
 
 **Goal:** a lane can expand into child sub-lanes sharing the parent's time axis, and
 collapse back, without losing view state.
