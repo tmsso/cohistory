@@ -27,11 +27,6 @@ recorded rather than the idea silently dropped.
   (one active autosaved doc) to avoid over-building storage/UI before there's evidence
   anyone wants more than one evolving timeline. Revisit after Batch 11 ships.
 
-- **Full-text search across events** ("find everything mentioning 'railway'"). Cheap
-  to build, and genuinely valuable once Wikidata import makes datasets too large to
-  scan visually. Not its own batch because it's small enough to fold into Batch 5's
-  navigation UI or Batch 11's search sheet — flagged here so it isn't dropped.
-
 - **Event reliability / disputed-date indicators.** Honest and interesting, but
   reliably sourcing "is this contested" is harder than Wikidata structurally supports
   today (inconsistent use of ranks/qualifiers for disputed claims). Parked until the
