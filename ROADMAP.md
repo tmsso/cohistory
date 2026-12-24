@@ -5,7 +5,7 @@
 > sequencing plan. Rejected/unscheduled ideas live in [IDEAS.md](IDEAS.md).
 >
 > Every batch ships through the standing validation loop: `tsc` + `vite build` + lint
-> green → `scripts/validate.mjs` against a live preview → screenshots read and judged
+> green → unit tests (Vitest) and browser tests (`npm run test:e2e`) → screenshots read and judged
 > at 390px (primary) and 1280px → commit, push, owner review.
 
 ## Where we are
@@ -20,17 +20,18 @@ Tailwind v4, Canvas render layer + DOM overlay, no backend). Shipped so far:
   category system (color + canvas glyphs + keyword inference + Wikidata P31 stub),
   dark design-token theme, the 1848 demo dataset.
 
-Known gaps confirmed by reading the code (not just the design doc's checklist):
+- **Batches 1–14** — see the status note under each batch. Batches 2 and 4–14 were built in
+  one long run on 2026-12-24, as a stack of pull requests with CI.
 
-- ~~**No overlap-safe lane packing.**~~ **Fixed in the July 2026 design pass** — see
-  Batch 3's status note.
-- ~~**Touch targets are undersized.**~~ **Fixed in the July 2026 design pass** —
-  header buttons are 44px; lane handle/remove controls span the full row height.
-- **No PWA surface.** No `manifest.json`, no service worker, no touch icons.
-  `index.html` sets `user-scalable=no` — defensible given in-app pinch-zoom, but it's
-  an accessibility trade-off to be decided deliberately (see Batch 8), not an oversight.
-- **The only onboarding** is an 11px static subtitle ("Pinch to zoom · drag to pan ·
-  tap an event") — easy to miss, never contextual, never revisited.
+Known gaps:
+
+- **No way to add or edit a single event by hand.** Events come from the demo, a JSON file
+  or Wikidata. No batch covers this yet.
+- **Not verified on real devices:** PWA installation, iOS Safari, and the 60 fps target for
+  the time cursor were only checked in a headless desktop browser.
+- **Two open tabs overwrite each other's saves**; the last one to save wins.
+- **Wikidata is best effort.** Imports take roughly 5–20 s and depend on a free public service.
+- **`user-scalable=no` stays**, by decision; the in-app text-size setting is the alternative.
 
 ## Target state
 
@@ -63,7 +64,7 @@ rather than quietly designed around.
 > on the parent; and lanes with children show the expand chevron *instead of*
 > the remove ✕ — deleting a whole subtree in one tap is too destructive before
 > Batch 4's undo, so a parent must be emptied (or its children removed) first.
-> Verified by `scripts/test-drilldown.mjs`.
+> Verified by `e2e/drilldown.spec.ts`.
 
 **Goal:** a lane can expand into child sub-lanes sharing the parent's time axis, and
 collapse back, without losing view state.
@@ -92,6 +93,10 @@ variable-height rows) — variable height is Batch 3's problem; don't conflate t
 ---
 
 ## Batch 2 — Persistence & import/export *(absorbs Phase 5)*
+
+> **Status: shipped (December 2026)**, with one addition: a last-moment copy in `localStorage`, because browsers abort
+> IndexedDB writes that start while a page unloads. A save that cannot be read is kept aside
+> rather than overwritten.
 
 **Goal:** the user's timeline (lanes, events, view state) survives a reload; JSON
 export/import works.
@@ -154,6 +159,8 @@ the common case); headers and canvas stay aligned.
 
 ## Batch 4 — Onboarding, undo, motion polish *(Phase 6 subset; UX uplift)*
 
+> **Status: shipped (December 2026)**, as specified. Undo restores the whole previous document, and is withdrawn once another edit is made.
+
 **Goal:** first use is legible without reading anything; nothing pops harshly;
 destructive actions are recoverable.
 
@@ -186,6 +193,8 @@ relevant resource in a new tab.
 
 ## Batch 5 — Navigation: minimap, jump-to-year *(Phase 6 subset)*
 
+> **Status: shipped (December 2026)**, as specified. The year field has a CE/BCE switch, because phone number pads have no minus key.
+
 **Goal:** get anywhere in the timeline without blind panning.
 
 **Work:**
@@ -210,6 +219,8 @@ live; all controls reachable one-handed at 390px.
 ---
 
 ## Batch 6 — Lane composition: duplicate / split / merge *(theme: dynamic lanes, part A)*
+
+> **Status: shipped (December 2026)**, as specified. All lane actions moved into one sheet, opened by tapping the lane's name.
 
 **Goal:** the user can reshape their own lane set without losing data.
 
@@ -237,6 +248,8 @@ new ids.
 ---
 
 ## Batch 7 — Point-of-time analysis: the time cursor *(signature feature)*
+
+> **Status: shipped (December 2026)**, as specified, except that the 60 fps target was not measured on a phone.
 
 **Goal:** pick a year — say 1823 — and see what happened and what was *in progress*,
 per lane, in a readable summary.
@@ -273,6 +286,9 @@ interaction.
 
 ## Batch 8 — Touch ergonomics & PWA installability *(theme: phone-friendly)*
 
+> **Status: shipped (December 2026)**, except for the checks that need a real device: Lighthouse, and installing
+> on Android and iOS. `user-scalable=no` was kept and a text-size setting added, as recommended here.
+
 **Goal:** comfortable one-handed at 390px; installable as a home-screen app that works
 offline.
 
@@ -305,6 +321,8 @@ is most of what a TWA wrapper needs.
 
 ## Batch 9 — Personal annotation layer *(theme: emoji-like annotation)*
 
+> **Status: shipped (December 2026)**, as specified, with 14 emoji and notes of up to 280 characters.
+
 **Goal:** users mark up events for themselves — distinct from, and layered on top of,
 the fixed category-glyph taxonomy.
 
@@ -331,6 +349,13 @@ importance paths.
 ---
 
 ## Batch 10 — Wikidata adapter v1: read path *(absorbs Phase 7; theme: auto-sourcing)*
+
+> **Status: shipped (December 2026)**, with these deviations. (1) The query starts from about 60 event types,
+> because asking for anything linked to a country timed out every time; events of other types are
+> not found. (2) `P131` is not used, for the same reason; `P276`, `P710` and `P361` are. (3) The
+> importance formula combines fame with rank inside the import, because the one below made all
+> famous events look alike. (4) Importance needed per zoom level now follows a curve that also
+> suits ranges of centuries. `scripts/check-wikidata.mjs` runs the query against the live service.
 
 **Goal:** a clean, cached, offline-tolerant adapter that turns a Wikidata place/topic +
 date range into real events — the foundation Batch 11's UX sits on.
@@ -378,6 +403,9 @@ never a crash or spinner; category mapping covers the top P31 values in both smo
 
 ## Batch 11 — "Add a lane from a source" *(themes: auto-sourcing + dynamic lanes, part B)*
 
+> **Status: shipped (December 2026)**, as specified, plus "Get more events" for lanes with over 150 results.
+> Updating a lane never removes events that Wikidata has since dropped.
+
 **Goal:** the actual user-facing request — "give me a lane for Japan 1600–1900."
 
 **Work:**
@@ -401,6 +429,9 @@ genuinely new fetch.
 ---
 
 ## Batch 12 — i18n infrastructure + Hungarian UI *(theme: Hungarian)*
+
+> **Status: shipped (December 2026)**, before Batches 10 and 11, so that imports store both languages from the
+> start. The detail inside an import error message is still English only.
 
 **Goal:** the chrome is fully bilingual; event *content* translation is scoped
 honestly, not promised.
@@ -438,6 +469,10 @@ English fallback, never a blank.
 
 ## Batch 13 — Cultural layer *(theme: cultural references)*
 
+> **Status: shipped (December 2026)**, with one deviation: the optional `subject` field (`person` or `work`) was
+> added at once, because a glyph cannot be chosen without it. Lifetimes are drawn hollow and do not
+> stretch the fitted view. Individual people and works cannot be imported from Wikidata yet.
+
 **Goal:** artists' lifespans, artworks/books, buildings become first-class content
 inside the existing category + lane model — no new model required.
 
@@ -471,6 +506,10 @@ one axis; lifespan spans are distinguishable from conflict spans at a glance.
 ---
 
 ## Batch 14 — Play mode: gamification MVP *(later phase; theme: gamification)*
+
+> **Status: shipped (December 2026)**, in a first version with *Guess the year* and *Which came first?* Year labels
+> stay visible while guessing; otherwise nobody could aim for the exact year. Records are kept in
+> `localStorage`. *What else was happening?* and *Fill the gap* are still open.
 
 **Goal:** a playful game layer that uses the timeline itself as the board — behind a
 hard **Explore / Play mode switch** so game mechanics never bleed into serious browsing.
