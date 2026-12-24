@@ -38,7 +38,7 @@ async function selectEventOnLane(page, laneIndex) {
     for (let x = box.x + 6; x < box.x + box.width - 8; x += 12) {
       await page.mouse.click(x, y)
       await page.waitForTimeout(340) // stay outside the 280ms double-tap window
-      if (await page.locator('h2').count()) return { x: Math.round(x), y: Math.round(y) }
+      if (await page.getByTestId("selection-card").count()) return { x: Math.round(x), y: Math.round(y) }
     }
   }
   return null

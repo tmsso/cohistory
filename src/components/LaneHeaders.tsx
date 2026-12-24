@@ -185,7 +185,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                   onDoubleClick={() => setEditing(lane.id)}
                   className="min-w-0 flex-1 text-left text-[13px] font-semibold leading-[1.15] text-ink"
                 >
-                  <span className="line-clamp-2">{lane.title}</span>
+                  <span data-testid="lane-title" className="line-clamp-2">{lane.title}</span>
                 </button>
               )}
               {expandable ? (
