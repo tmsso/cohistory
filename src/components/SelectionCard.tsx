@@ -1,5 +1,6 @@
 import { useTimelineStore } from '../store/timelineStore'
 import { formatHDate } from '../lib/time'
+import { AnnotationEditor } from './AnnotationEditor'
 import { usePresence } from '../lib/usePresence'
 import { webSearchUrl, wikipediaSearchUrl } from '../lib/links'
 import { t } from '../i18n'
@@ -30,7 +31,7 @@ export function SelectionCard() {
       data-testid="selection-card"
       className={`${leaving ? 'anim-sink' : 'anim-rise pointer-events-auto'} mx-auto w-full max-w-2xl rounded-2xl border border-line2 bg-panel/95 p-4 shadow-2xl backdrop-blur`}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-muted">
             <span className="truncate">{lane?.title}</span>
             <span className="text-ink-faint">·</span>
@@ -50,7 +51,8 @@ export function SelectionCard() {
             </span>
             <span className="tabular-nums">importance {ev.importance}</span>
           </div>
-          <div className="-mb-2 -ml-2 mt-1 flex text-xs">
+          <AnnotationEditor key={ev.id} eventId={ev.id} />
+          <div className="-mb-2 -ml-2 flex text-xs">
             <a className={link} href={wikipediaSearchUrl(ev.title)} target="_blank" rel="noreferrer">
               {t('learnMore')} <span aria-hidden>↗</span>
             </a>

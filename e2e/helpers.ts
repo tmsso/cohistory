@@ -62,6 +62,10 @@ export const laneTitles = (page: Page) => page.getByTestId('lane-title').allText
 
 /** Tap an event marker on the canvas (a real pointer click at its position). */
 export async function tapEvent(page: Page, id: string) {
+  // A card that just closed gives back its scroll room a frame later.
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+  })
   const b = (await boxes(page)).find((x) => x.id === id)
   if (!b) throw new Error(`event ${id} is not on screen`)
   const width = (await view(page)).viewportWidth

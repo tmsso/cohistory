@@ -30,6 +30,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const panX = store((s) => s.panX)
   const selectedId = store((s) => s.selectedId)
   const hoveredId = store((s) => s.hoveredId)
+  const annotations = store((s) => s.annotations)
   const textScale = useSettings((s) => s.textScale)
   const compareYear = useUiStore((s) => s.compareYear)
 
@@ -45,7 +46,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
     const s = store.getState()
     const rows = rowsRef.current
     const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
-    drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId, useUiStore.getState().compareYear)
+    drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId, useUiStore.getState().compareYear, s.annotations)
   }, [])
 
   // Size to parent in device pixels; the store auto-fits until the user takes control.
@@ -74,7 +75,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, textScale, draw])
+  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, annotations, textScale, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {

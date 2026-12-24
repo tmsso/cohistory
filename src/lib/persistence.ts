@@ -30,6 +30,7 @@ export function snapshot(): Envelope {
       expandedLaneIds: s.expandedLaneIds,
       userTouched: s.userTouched,
     },
+    annotations: s.doc.events.flatMap((e) => s.annotations[e.id] ?? []),
   }
 }
 
@@ -52,6 +53,7 @@ function startAutosave(): void {
   useTimelineStore.subscribe((s, prev) => {
     if (
       s.doc === prev.doc &&
+      s.annotations === prev.annotations &&
       s.ppy === prev.ppy &&
       s.panX === prev.panX &&
       s.expandedLaneIds === prev.expandedLaneIds &&

@@ -4,7 +4,8 @@ import { eventAlpha, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 import { formatYear } from '../lib/time'
 import { categoryColor } from '../categories'
 import { drawCategoryGlyph } from './icons'
-import { canvasTextScale, font, lighten, palette, withAlpha } from '../theme'
+import type { Annotations } from '../types/annotations'
+import { FONT_FAMILY, canvasTextScale, font, lighten, palette, withAlpha } from '../theme'
 
 export interface DrawDims {
   width: number
@@ -34,6 +35,7 @@ export function drawTimeline(
   selectedId: string | null,
   hoveredId: string | null,
   compareYear: number | null = null,
+  annotations: Annotations = {},
 ): void {
   const { width, height } = dims
   const threshold = visibilityThreshold(ppy)
@@ -61,6 +63,11 @@ export function drawTimeline(
   if (selectedBox) drawMarker(ctx, selectedBox, 'selected', 1)
 
   drawLabels(ctx, width, boxes, threshold, selectedId, hoveredId)
+  for (const b of boxes) {
+    const mark = annotations[b.event.id]
+    const a = mark ? alphaOf(b) : 0
+    if (a > 0.02) drawBadge(ctx, width, b, mark.emoji, a)
+  }
   if (compareYear !== null) drawCursorLine(ctx, dims, ppy, panX, compareYear)
   drawAxis(ctx, dims, ppy, panX)
   if (compareYear !== null) drawCursorHandle(ctx, ppy, panX, compareYear)
@@ -258,6 +265,42 @@ function drawDot(ctx: CanvasRenderingContext2D, b: EventBox, state: MarkerState)
   ctx.stroke()
 
   if (r >= 5) drawCategoryGlyph(ctx, b.category, cx, b.centerY, r * 0.6, GLYPH_DARK)
+}
+
+const BADGE_R = 8
+
+/**
+ * The user's own mark, on the marker's top-left corner so it can't be mistaken
+ * for the category glyph in the middle. A note without an emoji gets lines.
+ */
+function drawBadge(ctx: CanvasRenderingContext2D, width: number, b: EventBox, emoji: string | undefined, alpha: number): void {
+  if (b.x + b.w < 0 || b.x > width) return
+  // stays on screen with a span whose start is scrolled away
+  const x = Math.max(b.x + 1, BADGE_R + 1)
+  const y = b.y
+  ctx.globalAlpha = alpha
+  ctx.beginPath()
+  ctx.arc(x, y, BADGE_R, 0, Math.PI * 2)
+  ctx.fillStyle = palette.panel
+  ctx.fill()
+  ctx.lineWidth = 1
+  ctx.strokeStyle = palette.accent
+  ctx.stroke()
+  if (emoji) {
+    ctx.font = `10px ${FONT_FAMILY}` // fixed: it has to fit the badge
+    ctx.textAlign = 'center'
+    ctx.fillStyle = palette.ink
+    ctx.fillText(emoji, x, y + 0.5)
+    ctx.textAlign = 'left'
+  } else {
+    ctx.beginPath()
+    for (const [dy, w] of [[-2.5, 3.5], [0, 3.5], [2.5, 1]]) {
+      ctx.moveTo(x - 3.5, y + dy)
+      ctx.lineTo(x + w, y + dy)
+    }
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
 }
 
 interface Interval {

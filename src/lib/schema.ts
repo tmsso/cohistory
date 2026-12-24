@@ -5,6 +5,7 @@
 
 import type { HDate, Lane, LaneKind, Precision, Timeline, TimelineEvent } from '../types/timeline'
 import { CATEGORIES, type Category } from '../categories'
+import { EMOJI, MAX_NOTE, type Annotation } from '../types/annotations'
 import { clampPpy } from './scale'
 import { toFractionalYear } from './time'
 
@@ -22,6 +23,7 @@ export interface Envelope {
   schemaVersion: number
   doc: Timeline
   view: SavedView
+  annotations: Annotation[]
 }
 
 export type ParseResult =
@@ -135,6 +137,26 @@ function parseDoc(v: unknown): Timeline {
   return { id: str(o.id, 'the timeline id'), title: str(o.title, 'the timeline title'), lanes, events }
 }
 
+/** Personal marks are extras: a damaged one is skipped, never a reason to refuse the file. */
+function parseAnnotations(v: unknown, doc: Timeline): Annotation[] {
+  const eventIds = new Set(doc.events.map((e) => e.id))
+  const out: Annotation[] = []
+  for (const raw of Array.isArray(v) ? v : []) {
+    const o = (raw ?? {}) as Obj
+    if (typeof o.eventId !== 'string' || !eventIds.delete(o.eventId)) continue
+    const emoji = EMOJI.find((e) => e === o.emoji)
+    const note = typeof o.note === 'string' ? o.note.trim().slice(0, MAX_NOTE) : ''
+    if (!emoji && !note) continue
+    out.push({
+      eventId: o.eventId,
+      ...(emoji && { emoji }),
+      ...(note && { note }),
+      createdAt: typeof o.createdAt === 'string' ? o.createdAt : new Date(0).toISOString(),
+    })
+  }
+  return out
+}
+
 export function parseEnvelope(raw: unknown): ParseResult {
   try {
     const o = obj(raw, 'the file content')
@@ -156,6 +178,7 @@ export function parseEnvelope(raw: unknown): ParseResult {
           ),
           userTouched: view.userTouched === true,
         },
+        annotations: parseAnnotations(o.annotations, doc),
       },
     }
   } catch (e) {
