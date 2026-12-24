@@ -57,9 +57,9 @@ export function splitLane(
 ): Timeline {
   const source = doc.lanes.find((l) => l.id === laneId)
   if (!source || eventIds.size === 0) return doc
-  // The part split off is the user's own selection, not "everything from Wikidata".
-  const part = { ...source, id: newId('lane'), title }
-  delete part.source
+  const part: Lane = { ...source, id: newId('lane'), title }
+  // Remember the origin, so that updating the original does not add these events again.
+  if (source.source) part.source = { ...source.source, more: false, part: true }
   return {
     ...doc,
     lanes: insertAfter(doc, source, part),
@@ -87,14 +87,19 @@ export function canMerge(doc: Timeline, loserId: string, survivorId: string): bo
 export function mergeLanes(doc: Timeline, loserId: string, survivorId: string): Timeline {
   if (!canMerge(doc, loserId, survivorId)) return doc
   const offset = childrenOf(doc, survivorId).length
+  const sourceOf = (id: string) => doc.lanes.find((l) => l.id === id)?.source
+  const own = sourceOf(survivorId)
+  const inherited = own && !own.part ? undefined : sourceOf(loserId)
   return {
     ...doc,
     lanes: closeOrderGaps(
       doc.lanes
         .filter((l) => l.id !== loserId)
-        .map((l) =>
-          l.parentId === loserId ? { ...l, parentId: survivorId, order: l.order + offset } : l,
-        ),
+        .map((l) => {
+          if (l.parentId === loserId) return { ...l, parentId: survivorId, order: l.order + offset }
+          // The survivor inherits the link to Wikidata, unless it has its own.
+          return l.id === survivorId && inherited ? { ...l, source: inherited } : l
+        }),
     ),
     events: doc.events.map((e) => (e.laneId === loserId ? { ...e, laneId: survivorId } : e)),
   }

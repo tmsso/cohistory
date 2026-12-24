@@ -24,12 +24,14 @@ export const sourceErrorText = (e: unknown) => t(FAILURE[e instanceof SourceErro
 /** The document as it is now: it may have changed while a slow request ran. */
 const current = () => useTimelineStore.getState()
 
-function update(laneId: string, source: LaneSource, events: TimelineEvent[]): void {
+function update(laneId: string, source: LaneSource, events: TimelineEvent[], movesView: boolean): void {
   const lane = current().doc.lanes.find((l) => l.id === laneId)
   if (!lane) return // removed in the meantime
   const result = updateImportedLane(current().doc, laneId, source, events)
-  withUndo(t(result.added > 0 ? 'importUpdated' : 'importUpToDate', { n: result.added, title: lane.title }), () =>
-    current().setDoc(result.doc),
+  withUndo(
+    t(result.added > 0 ? 'importUpdated' : 'importUpToDate', { n: result.added, title: lane.title }),
+    () => current().setDoc(result.doc),
+    { movesView },
   )
 }
 
@@ -54,10 +56,11 @@ export async function importLane(
 
   const source: LaneSource = { source: 'wikidata', id: entity.id, ...range, pages: 1, more: hasMore }
   if (targetId) {
-    update(targetId, source, events)
+    update(targetId, source, events, true)
   } else {
     withUndo(t('importDone', { n: events.length, title: entity.label }), () =>
       current().setDoc(addImportedLane(current().doc, { id: laneId, title: entity.label.slice(0, 80), kind, source }, events)),
+      { movesView: true },
     )
   }
   animateFit()
@@ -74,7 +77,7 @@ export async function loadMore(laneId: string): Promise<void> {
   try {
     const { id: entityId, from, to, pages } = source
     const { events, hasMore } = await wikidata.fetchEvents({ entityId, laneId, from, to, page: pages })
-    update(laneId, { ...source, pages: pages + 1, more: hasMore }, events)
+    update(laneId, { ...source, pages: pages + 1, more: hasMore }, events, false)
   } catch (e) {
     showToast(sourceErrorText(e), { tone: 'error' })
   }

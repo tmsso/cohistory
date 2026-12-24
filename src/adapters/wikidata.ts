@@ -127,7 +127,7 @@ interface CacheEntry {
   hasMore: boolean
 }
 /** Bump when the query or the shape of a Fact changes. */
-const CACHE_VERSION = 1
+const CACHE_VERSION = 2
 
 // A database of its own, so cached answers never mix with the user's timeline.
 let store: ReturnType<typeof createStore> | undefined

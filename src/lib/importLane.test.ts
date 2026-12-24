@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addImportedLane, lanesFrom, updateImportedLane } from './importLane'
+import { mergeLanes, splitLane } from './laneOps'
 import { demo1848 } from '../data/demo1848'
 import type { LaneSource, TimelineEvent } from '../types/timeline'
 
@@ -37,5 +38,17 @@ describe('importing', () => {
   it('keeps the same event separate in another lane', () => {
     const two = addImportedLane(imported, { id: 'fr', title: 'France', kind: 'region', source: { ...source, id: 'Q142' } }, [event('c', 'Q1')])
     expect(two.events.filter((e) => e.sourceRef?.id === 'Q1').map((e) => e.laneId)).toEqual(['jp', 'fr'])
+  })
+  it('still recognises events after a split, and offers only the original lane for updating', () => {
+    const split = splitLane(imported, 'jp', new Set(['a']), 'Japan, part 2')
+    expect(lanesFrom(split, 'Q17').map((l) => l.id)).toEqual(['jp'])
+    const again = updateImportedLane(split, 'jp', source, [event('x', 'Q1'), event('y', 'Q2')])
+    expect(again.added).toBe(0)
+    expect(again.doc.events.find((e) => e.id === 'a')!.laneId).toBe(split.lanes.find((l) => l.title === 'Japan, part 2')!.id)
+  })
+  it('keeps the link to the source when an imported lane is merged into a plain one', () => {
+    const merged = mergeLanes(imported, 'jp', 'lane_india')
+    expect(lanesFrom(merged, 'Q17').map((l) => l.id)).toEqual(['lane_india'])
+    expect(updateImportedLane(merged, 'lane_india', source, [event('x', 'Q1')]).added).toBe(0)
   })
 })

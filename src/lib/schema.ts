@@ -81,11 +81,11 @@ function parseDate(v: unknown, what: string): HDate {
 
 /** Like an event's provenance: optional, so dropped rather than rejected. */
 function parseLaneSource(v: unknown): { source?: LaneSource } {
-  const { source, id, from, to, pages, more } = (v ?? {}) as Obj
+  const { source, id, from, to, pages, more, part } = (v ?? {}) as Obj
   const whole = (n: unknown): n is number => Number.isInteger(n)
   if (source !== 'wikidata' || typeof id !== 'string' || !/^Q\d+$/.test(id)) return {}
   if (!whole(from) || !whole(to) || !whole(pages) || pages < 1) return {}
-  return { source: { source, id, from, to, pages, more: more === true } }
+  return { source: { source, id, from, to, pages, more: more === true, ...(part === true && { part }) } }
 }
 
 function parseLane(v: unknown): Lane {

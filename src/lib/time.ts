@@ -40,10 +40,11 @@ export function formatYear(year: number): string {
   return getLocale() === 'hu' ? `i. e. ${1 - y}` : `${1 - y} BCE`
 }
 
-/** Hungarian decades take a vowel-harmony suffix: 1840-es, but 1830-as. */
+/** Hungarian decades take a vowel-harmony suffix: 1840-es, 2000-es, but 1830-as, 1900-as. */
 function formatDecade(decade: number): string {
   if (getLocale() === 'en') return `${decade}s`
-  return `${decade}-${[10, 40, 50, 70, 90].includes(decade % 100) ? 'es' : 'as'} évek`
+  const front = [10, 40, 50, 70, 90].includes(decade % 100) || decade % 1000 === 0
+  return `${decade}-${front ? 'es' : 'as'} évek`
 }
 
 function formatCentury(century: number): string {

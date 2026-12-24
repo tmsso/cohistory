@@ -150,5 +150,6 @@ export async function importFile(file: File): Promise<void> {
   }
   withUndo(t('imported', { title: parsed.value.doc.title }), () =>
     useTimelineStore.getState().hydrate(parsed.value),
+    { movesView: true },
   )
 }
