@@ -20,11 +20,23 @@ export function Toast() {
       {toast && (
         <div
           data-testid="toast"
-          className={`pointer-events-auto flex items-center gap-2 rounded-xl border bg-panel py-1 pl-4 pr-1 text-[0.8125rem] text-ink shadow-2xl ${
+          className={`anim-rise pointer-events-auto flex items-center gap-2 rounded-xl border bg-panel py-1 pl-4 pr-1 text-[0.8125rem] text-ink shadow-2xl ${
             toast.tone === 'error' ? 'border-[#CC6B61]' : 'border-line2'
           }`}
         >
           <span className="min-w-0 flex-1 py-2">{toast.text}</span>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.action?.run()
+                dismiss(toast.id)
+              }}
+              className="h-11 shrink-0 rounded-lg px-3 font-semibold text-accent hover:bg-line"
+            >
+              {toast.action.label}
+            </button>
+          )}
           <button
             type="button"
             aria-label={t('dismiss')}

@@ -15,6 +15,7 @@
   --color-ink-faint: #66727f;
 
   --color-event: #4f90c6;
+  --color-event-link: #8cc4ec;
   --color-accent: #e8b23a;
 }
 
@@ -32,4 +33,38 @@ body {
   background: var(--color-surface);
   color: var(--color-ink);
   font-feature-settings: 'cv05' 1; /* single-storey lowercase a, subtle */
+}
+
+/* Eased enter/exit for floating UI. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.anim-rise {
+  animation: rise 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.anim-sink {
+  animation: rise 140ms ease-in reverse forwards;
+}
+.anim-fade {
+  animation: fade 200ms ease-out;
+}
+/* Fast loads finish before this appears, so the skeleton never just flashes. */
+.anim-late {
+  animation: fade 200ms ease-out 120ms backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-sink,
+  .anim-fade,
+  .anim-late {
+    animation: none;
+  }
 }

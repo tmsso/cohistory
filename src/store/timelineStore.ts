@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Lane, Timeline } from '../types/timeline'
-import { BASE_YEAR, clampPpy, DEFAULT_PPY, fitView, xToYear } from '../lib/scale'
+import { clampPpy, DEFAULT_PPY, fitView } from '../lib/scale'
 import { childrenOf, subtreeIds, visibleLanes } from '../lib/lanes'
 import { demo1848 } from '../data/demo1848'
 import type { Envelope } from '../lib/schema'
@@ -31,8 +31,6 @@ interface TimelineState {
   markTouched: () => void
   setViewport: (width: number) => void
   setViewportHeight: (height: number) => void
-  zoomBy: (factor: number) => void
-  fitTo: () => void
   select: (id: string | null) => void
   setHovered: (id: string | null) => void
 
@@ -85,20 +83,6 @@ export const useTimelineStore = create<TimelineState>((set) => ({
 
   setViewportHeight: (height) =>
     set((s) => (s.viewportHeight === height ? s : { viewportHeight: height })),
-
-  zoomBy: (factor) =>
-    set((s) => {
-      const anchorX = s.viewportWidth / 2
-      const year = xToYear(anchorX, s.ppy, s.panX)
-      const ppy = clampPpy(s.ppy * factor)
-      return { ppy, panX: (year - BASE_YEAR) * ppy - anchorX, userTouched: true }
-    }),
-
-  fitTo: () =>
-    set((s) => {
-      const v = fitView(s.viewportWidth, s.doc)
-      return { ppy: v.ppy, panX: v.panX, userTouched: false }
-    }),
 
   select: (selectedId) => set({ selectedId }),
   setHovered: (hoveredId) => set((s) => (s.hoveredId === hoveredId ? s : { hoveredId })),

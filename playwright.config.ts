@@ -17,6 +17,8 @@ export default defineConfig({
     locale: 'en-US',
     // The service worker would answer requests before page.route mocks see them.
     serviceWorkers: 'block',
+    // No GPU on CI or the dev box: skipping the fallback probing speeds up launches.
+    launchOptions: { args: ['--disable-gpu', '--disable-extensions'] },
     // Recording costs a lot of CPU, so only CI (where you can't just rerun) does it.
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
