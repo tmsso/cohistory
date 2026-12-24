@@ -21,7 +21,7 @@ test('another edit withdraws the undo offer', async ({ page }) => {
   await page.getByTestId('lane-title').first().hover()
   await page.mouse.wheel(0, 400)
   await page.getByRole('button', { name: 'Add lane' }).click()
-  await expect(page.getByTestId('toast')).toHaveCount(0)
+  await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 1000 })
 })
 
 test('fit animates and lands exactly on the fitted view', async ({ page }) => {
