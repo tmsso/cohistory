@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
+import { withUndo } from '../store/undo'
+import { t } from '../i18n'
 import { AXIS_HEIGHT, HEADER_WIDTH, type LaneRow } from '../render/geometry'
 
 const LONG_PRESS_MS = 220
@@ -57,6 +59,8 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
   const laneTitle = (laneId: string) => lanes.find((l) => l.id === laneId)?.title ?? ''
 
   const segments = groupSegments(rows)
+  const lastRow = rows.at(-1)
+  const rowsHeight = lastRow ? lastRow.top + lastRow.height - AXIS_HEIGHT : 0
 
   const begin = (from: number, id: string, clientY: number) => {
     const top = localTop(from)
@@ -133,7 +137,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
     >
       <div style={{ height: AXIS_HEIGHT }} className="border-b border-line bg-panel" />
 
-      <div ref={rowsRef} className="relative">
+      <div ref={rowsRef} className="relative" style={{ height: rowsHeight }}>
         {rows.map((row, i) => {
           const lane = row.lane
           const isDragging = drag?.id === lane.id
@@ -144,11 +148,12 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
               data-testid="lane-header"
               data-lane-id={lane.id}
               style={{
+                top: localTop(i),
                 height: row.height,
                 touchAction: 'none',
                 paddingLeft: row.depth * RAIL_W,
               }}
-              className={`group flex items-stretch border-b border-line ${
+              className={`group absolute inset-x-0 flex items-stretch overflow-hidden border-b border-line ${
                 isDragging ? 'opacity-30' : ''
               }`}
               onPointerDown={(e) => onRowPointerDown(e, i, lane.id)}
@@ -204,7 +209,9 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                   type="button"
                   aria-label={`Remove ${lane.title}`}
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => removeLane(lane.id)}
+                  onClick={() =>
+                    withUndo(t('removedLane', { title: lane.title }), () => removeLane(lane.id))
+                  }
                   className="flex shrink-0 items-center rounded px-2 text-sm leading-none text-ink-faint opacity-0 transition-opacity hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
                 >
                   ✕

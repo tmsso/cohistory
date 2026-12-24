@@ -1,11 +1,15 @@
 import { useRef } from 'react'
 import { Sheet } from './Sheet'
 import { useUiStore } from '../store/uiStore'
+import { useTimelineStore } from '../store/timelineStore'
+import { withUndo } from '../store/undo'
+import { demo1848 } from '../data/demo1848'
 import { exportFile, importFile } from '../lib/persistence'
 import { t } from '../i18n'
 
 export function MenuSheet() {
   const close = useUiStore((s) => s.closeSheet)
+  const replayTips = useUiStore((s) => s.replayTips)
   const fileRef = useRef<HTMLInputElement>(null)
 
   return (
@@ -32,6 +36,25 @@ export function MenuSheet() {
         onChange={(e) => {
           const file = e.target.files?.[0]
           if (file) void importFile(file)
+          close()
+        }}
+      />
+      <MenuItem
+        label={t('showTips')}
+        hint={t('showTipsHint')}
+        onClick={() => {
+          close()
+          replayTips()
+        }}
+      />
+      <MenuItem
+        label={t('resetDemo')}
+        hint={t('resetDemoHint')}
+        onClick={() => {
+          withUndo(t('resetDone'), () =>
+            // a fresh object, so resetting an unedited demo still counts as an edit
+            useTimelineStore.setState({ doc: { ...demo1848 }, expandedLaneIds: [], selectedId: null }),
+          )
           close()
         }}
       />

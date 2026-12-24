@@ -8,15 +8,20 @@ export default defineConfig({
   testDir: 'e2e',
   workers: 2,
   fullyParallel: true,
-  timeout: 30_000,
+  timeout: 15_000,
+  expect: { timeout: 4000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // A blocked click should fail in seconds, not eat the whole test timeout.
+    actionTimeout: 4000,
     locale: 'en-US',
     // The service worker would answer requests before page.route mocks see them.
     serviceWorkers: 'block',
+    // No GPU on CI or the dev box: skipping the fallback probing speeds up launches.
+    launchOptions: { args: ['--disable-gpu', '--disable-extensions'] },
     // Recording costs a lot of CPU, so only CI (where you can't just rerun) does it.
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },

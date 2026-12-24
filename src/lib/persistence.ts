@@ -6,6 +6,7 @@ import { get, set } from 'idb-keyval'
 import { parseEnvelope, SCHEMA_VERSION, type Envelope } from './schema'
 import { useTimelineStore } from '../store/timelineStore'
 import { useUiStore } from '../store/uiStore'
+import { withUndo } from '../store/undo'
 import { t } from '../i18n'
 
 const DOC_KEY = 'cohistory:doc'
@@ -143,6 +144,7 @@ export async function importFile(file: File): Promise<void> {
     )
     return
   }
-  useTimelineStore.getState().hydrate(parsed.value)
-  ui.showToast(t('imported', { title: parsed.value.doc.title }))
+  withUndo(t('imported', { title: parsed.value.doc.title }), () =>
+    useTimelineStore.getState().hydrate(parsed.value),
+  )
 }

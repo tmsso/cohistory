@@ -1,5 +1,8 @@
 import { useTimelineStore } from '../store/timelineStore'
 import { formatHDate } from '../lib/time'
+import { usePresence } from '../lib/usePresence'
+import { webSearchUrl, wikipediaSearchUrl } from '../lib/links'
+import { t } from '../i18n'
 import { CATEGORY_LABEL, categoryColor, resolveCategory } from '../categories'
 
 /** DOM overlay card for the currently-selected event (DESIGN.md §5). */
@@ -8,8 +11,12 @@ export function SelectionCard() {
   const selectedId = useTimelineStore((s) => s.selectedId)
   const select = useTimelineStore((s) => s.select)
 
-  const ev = doc.events.find((e) => e.id === selectedId)
+  const { shown: ev, leaving } = usePresence(
+    doc.events.find((e) => e.id === selectedId) ?? null,
+    140,
+  )
   if (!ev) return null
+  const link = 'inline-flex h-11 items-center gap-1 rounded-lg px-2 font-medium text-event-link hover:bg-line'
 
   const lane = doc.lanes.find((l) => l.id === ev.laneId)
   const category = resolveCategory(ev)
@@ -21,7 +28,7 @@ export function SelectionCard() {
   return (
     <div
       data-testid="selection-card"
-      className="fixed inset-x-3 bottom-3 z-10 rounded-2xl border border-line2 bg-panel/95 p-4 shadow-2xl backdrop-blur">
+      className={`${leaving ? 'anim-sink' : 'anim-rise pointer-events-auto'} mx-auto w-full max-w-2xl rounded-2xl border border-line2 bg-panel/95 p-4 shadow-2xl backdrop-blur`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
@@ -42,6 +49,14 @@ export function SelectionCard() {
               {ev.kind}
             </span>
             <span className="tabular-nums">importance {ev.importance}</span>
+          </div>
+          <div className="-mb-2 -ml-2 mt-1 flex text-xs">
+            <a className={link} href={wikipediaSearchUrl(ev.title)} target="_blank" rel="noreferrer">
+              {t('learnMore')} <span aria-hidden>↗</span>
+            </a>
+            <a className={link} href={webSearchUrl(ev, ev.title)} target="_blank" rel="noreferrer">
+              {t('webSearch')} <span aria-hidden>↗</span>
+            </a>
           </div>
         </div>
         <button

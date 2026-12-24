@@ -1,10 +1,12 @@
 // Test-only window hook. main.tsx loads it only in Vite's "e2e" mode, so
 // production bundles never contain it.
 import { useTimelineStore } from './store/timelineStore'
+import { isAnimating } from './store/viewTween'
 import { computeEventBoxes, computeLaneRows } from './render/geometry'
 
 export interface TestHook {
   store: typeof useTimelineStore
+  isAnimating: () => boolean
   /** Canvas-local boxes for every event currently placed on a row. */
   boxes: () => { id: string; x: number; y: number; w: number; h: number; subRow: number; rowId: string }[]
 }
@@ -17,6 +19,7 @@ declare global {
 
 window.__cohistory = {
   store: useTimelineStore,
+  isAnimating,
   boxes: () => {
     const s = useTimelineStore.getState()
     const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)

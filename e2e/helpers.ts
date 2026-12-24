@@ -8,13 +8,19 @@ declare global {
 }
 
 /** Every test fails on any console error or uncaught page error. */
-export const test = base.extend<{ errors: string[] }>({
+export const test = base.extend<{ errors: string[]; firstRun: boolean }>({
+  /** Set to true to see the first-run tips. */
+  firstRun: [false, { option: true }],
+  page: async ({ page, firstRun }, provide) => {
+    if (!firstRun) await page.addInitScript(() => localStorage.setItem('cohistory:onboarded', '1'))
+    await provide(page)
+  },
   errors: [
-    async ({ page }, use) => {
+    async ({ page }, provide) => {
       const errors: string[] = []
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
       page.on('pageerror', (e) => errors.push(e.message))
-      await use(errors)
+      await provide(errors)
       expect(errors, 'console/page errors').toEqual([])
     },
     { auto: true },
@@ -39,6 +45,12 @@ export const view = (page: Page) =>
       selectedId: s.selectedId,
     }
   })
+
+/** Wait until view animations have stopped, then return the view. */
+export async function settledView(page: Page) {
+  await expect.poll(() => page.evaluate(() => window.__cohistory!.isAnimating()), { intervals: [50] }).toBe(false)
+  return view(page)
+}
 
 export const getDoc = (page: Page) => page.evaluate(() => window.__cohistory!.store.getState().doc)
 export const boxes = (page: Page) => page.evaluate(() => window.__cohistory!.boxes())

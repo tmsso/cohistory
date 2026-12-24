@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, getDoc, laneTitles, open, shot, test, view } from './helpers'
+import { expect, getDoc, laneTitles, open, settledView, shot, test, view } from './helpers'
 import type { Page } from '@playwright/test'
 
 const saved = (page: Page) => page.waitForTimeout(700) // debounce is 500ms
@@ -16,7 +16,7 @@ test('lanes, view and expansion survive a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Expand Habsburg Empire' }).click()
   await page.getByRole('button', { name: 'Remove India' }).click({ force: true })
   await page.getByRole('button', { name: 'Zoom in' }).click()
-  const [doc, v] = [await getDoc(page), await view(page)]
+  const [doc, v] = [await getDoc(page), await settledView(page)]
   await saved(page)
   await open(page)
   expect(await getDoc(page)).toEqual(doc)

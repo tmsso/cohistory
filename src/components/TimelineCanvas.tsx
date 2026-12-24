@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
-import { computeEventBoxes, computeLaneRows, hitTest } from '../render/geometry'
+import { computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
+import { cancelTween, zoomAround } from '../store/viewTween'
 import { drawTimeline } from '../render/draw'
 import { BASE_YEAR, clampPpy, xToYear } from '../lib/scale'
 
@@ -10,28 +11,31 @@ const DOUBLE_TAP_MS = 280
 
 const store = useTimelineStore
 
-export function TimelineCanvas() {
+export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sizeRef = useRef({ width: 0, height: 0 })
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const dragRef = useRef<{ startX: number; startPan: number; moved: boolean } | null>(null)
   const pinchRef = useRef<{ startDist: number; startPpy: number; anchorYear: number } | null>(null)
-  const tweenRef = useRef<number | null>(null)
   const lastTap = useRef<{ t: number; x: number; y: number }>({ t: 0, x: 0, y: 0 })
 
   const doc = store((s) => s.doc)
   const ppy = store((s) => s.ppy)
   const panX = store((s) => s.panX)
-  const viewportHeight = store((s) => s.viewportHeight)
-  const expandedLaneIds = store((s) => s.expandedLaneIds)
   const selectedId = store((s) => s.selectedId)
   const hoveredId = store((s) => s.hoveredId)
+
+  // Pointer handlers and draw() read the newest rows without being re-created.
+  const rowsRef = useRef(rows)
+  useLayoutEffect(() => {
+    rowsRef.current = rows
+  }, [rows])
 
   const draw = useCallback(() => {
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     const s = store.getState()
-    const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)
+    const rows = rowsRef.current
     const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
     drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId)
   }, [])
@@ -62,7 +66,7 @@ export function TimelineCanvas() {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, viewportHeight, expandedLaneIds, selectedId, hoveredId, draw])
+  }, [doc, ppy, panX, rows, selectedId, hoveredId, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {
@@ -72,36 +76,6 @@ export function TimelineCanvas() {
       alive = false
     }
   }, [draw])
-
-  const cancelTween = () => {
-    if (tweenRef.current != null) cancelAnimationFrame(tweenRef.current)
-    tweenRef.current = null
-  }
-  const animateView = useCallback((targetPpy: number, targetPanX: number) => {
-    cancelTween()
-    const sPpy = store.getState().ppy
-    const sPanX = store.getState().panX
-    const t0 = performance.now()
-    const dur = 200
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / dur)
-      const e = 1 - Math.pow(1 - k, 3)
-      store.getState().setView(sPpy + (targetPpy - sPpy) * e, sPanX + (targetPanX - sPanX) * e)
-      if (k < 1) tweenRef.current = requestAnimationFrame(step)
-    }
-    tweenRef.current = requestAnimationFrame(step)
-  }, [])
-
-  const zoomAround = useCallback(
-    (factor: number, anchorX: number) => {
-      store.getState().markTouched()
-      const s = store.getState()
-      const year = xToYear(anchorX, s.ppy, s.panX)
-      const targetPpy = clampPpy(s.ppy * factor)
-      animateView(targetPpy, (year - BASE_YEAR) * targetPpy - anchorX)
-    },
-    [animateView],
-  )
 
   // wheel zoom (ctrl/trackpad-pinch) / horizontal pan
   useEffect(() => {
@@ -186,8 +160,7 @@ export function TimelineCanvas() {
     if (n === 0 && e.pointerType === 'mouse') {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
-      const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)
-      const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
+      const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
       const hit = hitTest(boxes, p.x, p.y)
       s.setHovered(hit ? hit.event.id : null)
     }
@@ -222,13 +195,12 @@ export function TimelineCanvas() {
         }
         lastTap.current = { t: now, x: p.x, y: p.y }
         const s = store.getState()
-        const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)
-        const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
+        const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
         const hit = hitTest(boxes, p.x, p.y)
         s.select(hit ? hit.event.id : null)
       }
     },
-    [zoomAround],
+    [],
   )
 
   return (
