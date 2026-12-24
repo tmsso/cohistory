@@ -3,10 +3,13 @@ import type { Lane, Timeline } from '../types/timeline'
 import { clampPpy, DEFAULT_PPY, fitView } from '../lib/scale'
 import { childrenOf, visibleLanes } from '../lib/lanes'
 import { demo1848 } from '../data/demo1848'
+import type { Annotation, Annotations } from '../types/annotations'
 import type { Envelope } from '../lib/schema'
 
 interface TimelineState {
   doc: Timeline
+  /** personal emoji/notes by event id; may outlive a removed event so undo restores them */
+  annotations: Annotations
   /** false until the saved timeline has been read from storage */
   hydrated: boolean
   /** pixels per year (horizontal zoom) */
@@ -41,10 +44,13 @@ interface TimelineState {
   addLane: (parentId?: string) => string
   renameLane: (id: string, title: string) => void
   setDoc: (doc: Timeline) => void
+  /** Change one part of an event's mark; clearing both parts removes it. */
+  annotate: (eventId: string, change: Pick<Partial<Annotation>, 'emoji' | 'note'>) => void
 }
 
 export const useTimelineStore = create<TimelineState>((set) => ({
   doc: demo1848,
+  annotations: {},
   hydrated: false,
   ppy: DEFAULT_PPY,
   panX: 0,
@@ -55,12 +61,13 @@ export const useTimelineStore = create<TimelineState>((set) => ({
   selectedId: null,
   hoveredId: null,
 
-  hydrate: ({ doc, view }) =>
+  hydrate: ({ doc, view, annotations }) =>
     set((s) => {
       // An untouched view re-fits to this screen; a touched one is restored exactly.
       const fitted = !view.userTouched && s.viewportWidth > 0 ? fitView(s.viewportWidth, doc) : view
       return {
         doc,
+        annotations: Object.fromEntries(annotations.map((a) => [a.eventId, a])),
         ppy: fitted.ppy,
         panX: fitted.panX,
         expandedLaneIds: view.expandedLaneIds,
@@ -143,6 +150,13 @@ export const useTimelineStore = create<TimelineState>((set) => ({
     set((s) => ({
       doc: { ...s.doc, lanes: s.doc.lanes.map((l) => (l.id === id ? { ...l, title } : l)) },
     })),
+
+  annotate: (eventId, change) =>
+    set((s) => {
+      const { [eventId]: old, ...rest } = s.annotations
+      const next = { ...(old ?? { eventId, createdAt: new Date().toISOString() }), ...change }
+      return { annotations: next.emoji || next.note ? { ...rest, [eventId]: next } : rest }
+    }),
 
   // Dropping lanes or events must not leave the view pointing at them.
   setDoc: (doc) =>

@@ -6,6 +6,7 @@ const good = (): Envelope => ({
   schemaVersion: 1,
   doc: structuredClone(demo1848),
   view: { ppy: 200, panX: 9000, expandedLaneIds: ['lane_habsburg'], userTouched: true },
+  annotations: [{ eventId: 'ev_fr_feb', emoji: '⭐', note: 'here', createdAt: '2026-01-01T00:00:00.000Z' }],
 })
 const reject = (mutate: (e: any) => void) => {
   const e = good()
@@ -47,6 +48,14 @@ describe('parseEnvelope', () => {
     reject((e) => (e.doc.events[0].date.month = 13))
     const span = demo1848.events.findIndex((e) => e.kind === 'span')
     expect(reject((e) => (e.doc.events[span].end = { year: 1700 }))).toContain('ends before')
+  })
+  it('keeps good annotations and skips damaged ones', () => {
+    const e: any = good()
+    e.annotations.push(null, { eventId: 'gone', emoji: '⭐' }, { eventId: 'ev_fr_coup', emoji: '<b>' }, { eventId: 'ev_fr_feb', note: 'twice' })
+    const r = parseEnvelope(e)
+    expect(r.ok && r.value.annotations).toEqual(good().annotations)
+    delete e.annotations // files from before this feature
+    expect(parseEnvelope(e)).toMatchObject({ ok: true, value: { annotations: [] } })
   })
   it('drops unknown fields, categories and stale expanded ids', () => {
     const e: any = good()

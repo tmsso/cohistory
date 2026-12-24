@@ -80,6 +80,14 @@ export const en = {
   textSizeNormal: 'Normal',
   textSizeLarge: 'Large',
   textSizeLargest: 'Largest',
+  react: 'React',
+  addEmoji: 'Add an emoji',
+  changeEmoji: 'Your emoji: {emoji}. Change or remove',
+  addNote: 'Add note',
+  editNote: 'Edit note',
+  noteLabel: 'Your note',
+  notePlaceholder: 'Only you can see this',
+  save: 'Save',
   saveFailed: 'This browser is not letting cohistory save. Export your timeline to keep it.',
 } as const
 

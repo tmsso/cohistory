@@ -66,7 +66,7 @@ export function MenuSheet() {
         onClick={() => {
           withUndo(t('resetDone'), () =>
             // a fresh object, so resetting an unedited demo still counts as an edit
-            useTimelineStore.setState({ doc: { ...demo1848 }, expandedLaneIds: [], selectedId: null }),
+            useTimelineStore.setState({ doc: { ...demo1848 }, annotations: {}, expandedLaneIds: [], selectedId: null }),
           )
           close()
         }}

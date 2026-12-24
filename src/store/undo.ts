@@ -8,7 +8,7 @@ import { t } from '../i18n'
  * the price is that the offer is withdrawn as soon as another edit happens.
  */
 export function withUndo(text: string, edit: () => void): void {
-  const { doc, expandedLaneIds } = useTimelineStore.getState()
+  const { doc, expandedLaneIds, annotations } = useTimelineStore.getState()
   edit()
   const after = useTimelineStore.getState().doc
   if (after === doc) return
@@ -17,7 +17,7 @@ export function withUndo(text: string, edit: () => void): void {
   ui.showToast(text, {
     action: {
       label: t('undo'),
-      run: () => useTimelineStore.setState({ doc, expandedLaneIds }),
+      run: () => useTimelineStore.setState({ doc, expandedLaneIds, annotations }),
     },
   })
   const toastId = useUiStore.getState().toast?.id
