@@ -17,6 +17,11 @@
   --color-event: #4f90c6;
   --color-event-link: #8cc4ec;
   --color-accent: #e8b23a;
+  --color-danger: #e08a80;
+}
+
+:root {
+  color-scheme: dark; /* native checkboxes, scrollbars and inputs */
 }
 
 html,

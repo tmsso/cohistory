@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Lane, Timeline } from '../types/timeline'
 import { clampPpy, DEFAULT_PPY, fitView } from '../lib/scale'
-import { childrenOf, subtreeIds, visibleLanes } from '../lib/lanes'
+import { childrenOf, visibleLanes } from '../lib/lanes'
 import { demo1848 } from '../data/demo1848'
 import type { Envelope } from '../lib/schema'
 
@@ -40,7 +40,7 @@ interface TimelineState {
   reorderLanes: (from: number, to: number) => void
   addLane: (parentId?: string) => string
   renameLane: (id: string, title: string) => void
-  removeLane: (id: string) => void
+  setDoc: (doc: Timeline) => void
 }
 
 export const useTimelineStore = create<TimelineState>((set) => ({
@@ -102,6 +102,7 @@ export const useTimelineStore = create<TimelineState>((set) => ({
       if (from < 0 || from >= visible.length || to < 0 || to >= visible.length || from === to) {
         return s
       }
+      if (visible[from].own || visible[to].own) return s
       const a = visible[from].lane
       const b = visible[to].lane
       if (a.parentId !== b.parentId) return s
@@ -143,35 +144,16 @@ export const useTimelineStore = create<TimelineState>((set) => ({
       doc: { ...s.doc, lanes: s.doc.lanes.map((l) => (l.id === id ? { ...l, title } : l)) },
     })),
 
-  // Removing a lane removes its whole subtree and every event on it.
-  removeLane: (id) =>
+  // Dropping lanes or events must not leave the view pointing at them.
+  setDoc: (doc) =>
     set((s) => {
-      const doomed = new Set(subtreeIds(s.doc, id))
-      const kept = s.doc.lanes.filter((l) => !doomed.has(l.id))
-      // close sibling order gaps per group
-      const byParent = new Map<string | null, Lane[]>()
-      for (const l of kept) {
-        const list = byParent.get(l.parentId)
-        if (list) list.push(l)
-        else byParent.set(l.parentId, [l])
-      }
-      const orderOf = new Map<string, number>()
-      for (const group of byParent.values()) {
-        group.sort((a, b) => a.order - b.order).forEach((l, i) => orderOf.set(l.id, i))
-      }
+      const laneIds = new Set(doc.lanes.map((l) => l.id))
+      const alive = (id: string | null) => (doc.events.some((e) => e.id === id) ? id : null)
       return {
-        doc: {
-          ...s.doc,
-          lanes: kept.map((l) => ({ ...l, order: orderOf.get(l.id) ?? l.order })),
-          events: s.doc.events.filter((e) => !doomed.has(e.laneId)),
-        },
-        expandedLaneIds: s.expandedLaneIds.filter((x) => !doomed.has(x)),
-        selectedId: s.selectedId && doomed.has(idLane(s.doc, s.selectedId) ?? '') ? null : s.selectedId,
+        doc,
+        expandedLaneIds: s.expandedLaneIds.filter((id) => laneIds.has(id)),
+        selectedId: alive(s.selectedId),
+        hoveredId: alive(s.hoveredId),
       }
     }),
 }))
-
-/** laneId of an event by id, or undefined. */
-function idLane(doc: Timeline, eventId: string): string | undefined {
-  return doc.events.find((e) => e.id === eventId)?.laneId
-}

@@ -1,4 +1,4 @@
-import { boxes, expect, open, shot, tapEvent, test } from './helpers'
+import { boxes, expect, open, poll, shot, tapEvent, test } from './helpers'
 
 test('renders lanes and a non-blank canvas', async ({ page }) => {
   await open(page)
@@ -27,7 +27,7 @@ test('zoom buttons change the scale and Fit restores it', async ({ page }) => {
   await open(page)
   const before = await boxes(page)
   await page.getByRole('button', { name: 'Zoom in' }).click()
-  await expect.poll(async () => (await boxes(page))[0].x).not.toBeCloseTo(before[0].x, 0)
+  await poll(async () => (await boxes(page))[0].x).not.toBeCloseTo(before[0].x, 0)
   await page.getByTestId('fit').click()
-  await expect.poll(async () => (await boxes(page))[0].x).toBeCloseTo(before[0].x, 1)
+  await poll(async () => (await boxes(page))[0].x).toBeCloseTo(before[0].x, 1)
 })

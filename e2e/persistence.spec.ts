@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, getDoc, laneTitles, open, settledView, shot, test, view } from './helpers'
+import { expect, getDoc, laneTitles, open, removeLane, settledView, shot, test, view } from './helpers'
 import type { Page } from '@playwright/test'
 
 const saved = (page: Page) => page.waitForTimeout(700) // debounce is 500ms
@@ -14,7 +14,7 @@ async function importJson(page: Page, content: string) {
 test('lanes, view and expansion survive a reload', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Expand Habsburg Empire' }).click()
-  await page.getByRole('button', { name: 'Remove India' }).click({ force: true })
+  await removeLane(page, 'India')
   await page.getByRole('button', { name: 'Zoom in' }).click()
   const [doc, v] = [await getDoc(page), await settledView(page)]
   await saved(page)
@@ -27,7 +27,7 @@ test('lanes, view and expansion survive a reload', async ({ page }) => {
 
 test('an edit made right before leaving is still saved', async ({ page }) => {
   await open(page)
-  await page.getByRole('button', { name: 'Remove India' }).click({ force: true })
+  await removeLane(page, 'India')
   await page.reload()
   await expect(page.locator('canvas')).toBeVisible()
   expect(await laneTitles(page)).not.toContain('India')
@@ -44,7 +44,7 @@ test('export then import restores the timeline', async ({ page }) => {
   const file = await readFile(await (await download).path(), 'utf8')
   expect(JSON.parse(file).schemaVersion).toBe(1)
 
-  await page.getByRole('button', { name: 'Remove France' }).click({ force: true })
+  await removeLane(page, 'France')
   expect(await getDoc(page)).not.toEqual(doc)
   await importJson(page, file)
   await expect(page.getByTestId('toast')).toContainText('Imported')

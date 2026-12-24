@@ -28,10 +28,13 @@ export const test = base.extend<{ errors: string[]; firstRun: boolean }>({
 })
 export { expect }
 
+/** expect.poll with tight intervals; the defaults back off to a full second. */
+export const poll = <T>(read: () => T | Promise<T>) => expect.poll(read, { intervals: [20, 40, 80] })
+
 export async function open(page: Page, path = '/') {
   await page.goto(path)
   await expect(page.locator('canvas')).toBeVisible()
-  await expect.poll(() => view(page).then((v) => v.viewportWidth)).toBeGreaterThan(50)
+  await page.waitForFunction(() => window.__cohistory!.store.getState().viewportWidth > 50)
 }
 
 export const view = (page: Page) =>
@@ -48,7 +51,7 @@ export const view = (page: Page) =>
 
 /** Wait until view animations have stopped, then return the view. */
 export async function settledView(page: Page) {
-  await expect.poll(() => page.evaluate(() => window.__cohistory!.isAnimating()), { intervals: [50] }).toBe(false)
+  await page.waitForFunction(() => !window.__cohistory!.isAnimating())
   return view(page)
 }
 
@@ -69,3 +72,12 @@ export async function tapEvent(page: Page, id: string) {
 
 export const shot = (page: Page, name: string) =>
   page.screenshot({ path: `review/${name}-${page.viewportSize()!.width}.png` })
+
+/** Open a lane's options by tapping its title. */
+export const openLane = (page: Page, title: string) =>
+  page.getByTestId('lane-title').getByText(title, { exact: true }).click()
+
+export async function removeLane(page: Page, title: string) {
+  await openLane(page, title)
+  await page.getByRole('button', { name: 'Remove lane' }).click()
+}

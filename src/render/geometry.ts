@@ -33,6 +33,8 @@ export interface LaneRow {
   lane: Lane
   /** nesting depth: 0 for top-level, 1+ for children of expanded lanes */
   depth: number
+  /** an expanded parent's own events (see VisibleLane.own) */
+  own?: boolean
   /** every lane id whose events render in this row (self + collapsed descendants) */
   laneIds: string[]
   index: number
@@ -111,7 +113,7 @@ export function computeLaneRows(
   expandedIds: readonly string[] = [],
 ): LaneRow[] {
   const visible = visibleLanes(doc, expandedIds)
-  const hosted = visible.map((v) => subtreeIds(doc, v.lane.id))
+  const hosted = visible.map((v) => (v.own ? [v.lane.id] : subtreeIds(doc, v.lane.id)))
   const packed = hosted.map((ids) => packLane(doc, ids))
   const total = packed.reduce((n, p) => n + p.subRows, 0) || 1
   const avail = Math.max(0, viewportHeight - AXIS_HEIGHT - ADD_LANE_H)
@@ -124,6 +126,7 @@ export function computeLaneRows(
     const row: LaneRow = {
       lane: v.lane,
       depth: v.depth,
+      own: v.own,
       laneIds: hosted[i],
       index: i,
       top,

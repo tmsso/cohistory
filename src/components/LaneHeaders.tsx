@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
-import { withUndo } from '../store/undo'
+import { useUiStore } from '../store/uiStore'
 import { t } from '../i18n'
 import { AXIS_HEIGHT, HEADER_WIDTH, type LaneRow } from '../render/geometry'
 
@@ -28,7 +28,7 @@ interface GroupSegment {
 function groupSegments(rows: LaneRow[]): GroupSegment[] {
   const out: GroupSegment[] = []
   for (let i = 0; i < rows.length; i++) {
-    const pid = rows[i].lane.parentId
+    const pid = rows[i].own ? rows[i].lane.id : rows[i].lane.parentId
     if (rows[i].depth === 0 || pid == null) continue
     const last = out.at(-1)
     if (last && last.parentId === pid && last.end === i - 1) last.end = i
@@ -42,14 +42,15 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
   const lanes = useTimelineStore((s) => s.doc.lanes)
   const reorderLanes = useTimelineStore((s) => s.reorderLanes)
   const renameLane = useTimelineStore((s) => s.renameLane)
-  const removeLane = useTimelineStore((s) => s.removeLane)
+  const openLaneSheet = useUiStore((s) => s.openLaneSheet)
+  const editing = useUiStore((s) => s.editingLaneId)
+  const setEditing = useUiStore((s) => s.editLaneTitle)
   const addLane = useTimelineStore((s) => s.addLane)
   const expandLane = useTimelineStore((s) => s.expandLane)
   const collapseLane = useTimelineStore((s) => s.collapseLane)
 
   const rowsRef = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
-  const [editing, setEditing] = useState<string | null>(null)
   const pressTimer = useRef<number | null>(null)
   const pressStart = useRef<{ x: number; y: number } | null>(null)
 
@@ -78,7 +79,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
     from: number,
     id: string,
   ) => {
-    if (editing) return
+    if (editing || rows[from].own) return
     const target = e.target as HTMLElement
     const fromHandle = !!target.closest('[data-handle]')
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -107,7 +108,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
     let target = drag.from
     let best = Infinity
     for (let i = 0; i < rows.length; i++) {
-      if (rows[i].lane.parentId !== pid) continue
+      if (rows[i].own || rows[i].lane.parentId !== pid) continue
       const d = Math.abs(rows[i].top - AXIS_HEIGHT + rows[i].height / 2 - centerY)
       if (d < best) {
         best = d
@@ -117,12 +118,21 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
     setDrag({ ...drag, top, target })
   }
 
-  const onRowPointerUp = () => {
+  // The row captures the pointer for dragging, which also redirects click events
+  // away from the title button, so a plain tap is recognised here instead.
+  const onRowPointerUp = (laneId: string) => {
+    const tapped = pressStart.current !== null
     clearPress()
     if (drag) {
       reorderLanes(drag.from, drag.target)
       setDrag(null)
+    } else if (tapped) {
+      openLaneSheet(laneId)
     }
+  }
+  const onRowPointerCancel = () => {
+    clearPress()
+    setDrag(null)
   }
 
   const startAdd = (parentId?: string) => {
@@ -141,10 +151,10 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
         {rows.map((row, i) => {
           const lane = row.lane
           const isDragging = drag?.id === lane.id
-          const expandable = row.depth === 0 && hasKids(lane.id)
+          const expandable = !row.own && row.depth === 0 && hasKids(lane.id)
           return (
             <div
-              key={lane.id}
+              key={row.own ? `${lane.id}:own` : lane.id}
               data-testid="lane-header"
               data-lane-id={lane.id}
               style={{
@@ -158,13 +168,15 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
               }`}
               onPointerDown={(e) => onRowPointerDown(e, i, lane.id)}
               onPointerMove={onRowPointerMove}
-              onPointerUp={onRowPointerUp}
-              onPointerCancel={onRowPointerUp}
+              onPointerUp={() => onRowPointerUp(lane.id)}
+              onPointerCancel={onRowPointerCancel}
             >
               <span
                 data-handle
-                aria-label="Drag to reorder"
-                className="flex cursor-grab touch-none select-none items-center px-2 text-ink-faint active:cursor-grabbing"
+                aria-hidden
+                className={`flex cursor-grab touch-none select-none items-center px-2 text-ink-faint active:cursor-grabbing ${
+                  row.own ? 'invisible' : ''
+                }`}
               >
                 ⠿
               </span>
@@ -187,14 +199,17 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
               ) : (
                 <button
                   type="button"
-                  onDoubleClick={() => setEditing(lane.id)}
+                  aria-label={t('laneOptionsFor', { title: lane.title })}
+                  // keyboard activation only; taps are handled on pointer up
+                  onClick={(e) => e.detail === 0 && openLaneSheet(lane.id)}
                   className="min-w-0 flex-1 text-left text-[13px] font-semibold leading-[1.15] text-ink"
                 >
-                  <span data-testid="lane-title" className="line-clamp-2">{lane.title}</span>
+                  <span data-testid="lane-title" className="line-clamp-2">
+                    {row.own ? t('ownEvents') : lane.title}
+                  </span>
                 </button>
               )}
               {expandable ? (
-                // parents expand; removal requires opening the group first
                 <button
                   type="button"
                   aria-label={`Expand ${lane.title}`}
@@ -205,17 +220,12 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                   ▸
                 </button>
               ) : (
-                <button
-                  type="button"
-                  aria-label={`Remove ${lane.title}`}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() =>
-                    withUndo(t('removedLane', { title: lane.title }), () => removeLane(lane.id))
-                  }
-                  className="flex shrink-0 items-center rounded px-2 text-sm leading-none text-ink-faint opacity-0 transition-opacity hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
+                <span
+                  aria-hidden
+                  className="pointer-events-none flex shrink-0 items-center px-2.5 text-sm leading-none text-ink-faint"
                 >
-                  ✕
-                </button>
+                  ⋮
+                </span>
               )}
             </div>
           )
