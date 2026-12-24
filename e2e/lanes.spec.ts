@@ -27,7 +27,7 @@ test('split moves only the picked events', async ({ page }) => {
   const doc = await getDoc(page)
   const paris = doc.lanes.find((l) => l.title === 'Paris')!
   expect(doc.events.filter((e) => e.laneId === paris.id)).toHaveLength(2)
-  expect(doc.events.filter((e) => e.laneId === 'lane_france')).toHaveLength(4)
+  expect(doc.events.filter((e) => e.laneId === 'lane_france')).toHaveLength(5)
 })
 
 test('merge packs overlapping spans on separate rows; undo restores both lanes', async ({ page }) => {
@@ -55,7 +55,7 @@ test('a sub-lane can be added to any lane, whose own events stay visible', async
   await page.keyboard.type('Algeria')
   await page.keyboard.press('Enter')
   await poll(() => laneTitles(page)).toEqual(expect.arrayContaining(['General', 'Algeria']))
-  expect((await boxes(page)).filter((b) => b.rowId === 'lane_france')).toHaveLength(6)
+  expect((await boxes(page)).filter((b) => b.rowId === 'lane_france')).toHaveLength(7)
   await shot(page, 'own-row')
 })
 

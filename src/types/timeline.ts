@@ -43,6 +43,8 @@ export interface Lane {
   source?: LaneSource
 }
 
+export type Subject = 'person' | 'work'
+
 export interface SourceRef {
   source: 'wikidata'
   /** Wikidata item id, e.g. Q234188 */
@@ -61,6 +63,12 @@ interface EventBase {
   description?: Localized
   /** Where an imported event came from; also how a re-import recognises it. */
   sourceRef?: SourceRef
+  /**
+   * What the bar or dot stands for, when it is not simply something that happened:
+   * a person's lifetime or a work (book, painting, opera). It decides the glyph, and
+   * a lifetime is drawn hollow so that 50 years of life never read as 50 years of war.
+   */
+  subject?: Subject
   /** Optional explicit category; otherwise inferred from the title. */
   category?: Category
 }

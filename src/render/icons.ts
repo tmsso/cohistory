@@ -1,4 +1,5 @@
 import type { Category } from '../categories'
+import type { Subject } from '../types/timeline'
 
 // Minimal monochrome glyphs drawn as canvas paths. Abstract but distinct;
 // color carries the primary category identity, the glyph reinforces it.
@@ -11,6 +12,7 @@ export function drawCategoryGlyph(
   cy: number,
   r: number,
   color: string,
+  subject?: Subject,
 ): void {
   ctx.save()
   ctx.strokeStyle = color
@@ -20,6 +22,17 @@ export function drawCategoryGlyph(
   ctx.lineJoin = 'round'
   const px = (dx: number) => cx + dx * r
   const py = (dy: number) => cy + dy * r
+
+  if (subject === 'person') {
+    // head and shoulders
+    dot(ctx, px(0), py(-0.35), r * 0.38)
+    ctx.beginPath()
+    ctx.arc(px(0), py(0.85), r * 0.72, Math.PI, 0)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+    return
+  }
 
   switch (cat) {
     case 'war': {
@@ -68,7 +81,20 @@ export function drawCategoryGlyph(
       break
     }
     case 'science': {
-      // book
+      // flask
+      line(ctx, px(-0.35), py(-0.8), px(0.35), py(-0.8))
+      ctx.beginPath()
+      ctx.moveTo(px(-0.2), py(-0.8))
+      ctx.lineTo(px(-0.2), py(-0.2))
+      ctx.lineTo(px(-0.75), py(0.75))
+      ctx.lineTo(px(0.75), py(0.75))
+      ctx.lineTo(px(0.2), py(-0.2))
+      ctx.lineTo(px(0.2), py(-0.8))
+      ctx.stroke()
+      break
+    }
+    case 'art': {
+      // open book
       ctx.strokeRect(px(-0.7), py(-0.55), r * 1.4, r * 1.1)
       line(ctx, px(0), py(-0.55), px(0), py(0.55))
       break

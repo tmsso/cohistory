@@ -18,6 +18,7 @@ export function densityHistogram(doc: Timeline, { min, max }: Extent, n: number)
   const binOf = (year: number) =>
     Math.min(n - 1, Math.max(0, Math.floor(((year - min) / (max - min)) * n)))
   for (const e of doc.events) {
+    if (eventEndYear(e) < min || eventStartYear(e) > max) continue
     const last = binOf(eventEndYear(e))
     for (let i = binOf(eventStartYear(e)); i <= last; i++) bins[i]++
   }

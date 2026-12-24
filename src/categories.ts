@@ -9,6 +9,7 @@ export type Category =
   | 'treaty'
   | 'disaster'
   | 'science'
+  | 'art'
   | 'religion'
   | 'exploration'
   | 'economy'
@@ -21,6 +22,7 @@ export const CATEGORIES: Category[] = [
   'treaty',
   'disaster',
   'science',
+  'art',
   'religion',
   'exploration',
   'economy',
@@ -33,19 +35,22 @@ export function categoryColor(c: Category): string {
   return categoryColors[c] ?? categoryColors.general
 }
 
-// Title-keyword inference — the working fallback. Order = priority.
-// Extend freely; one entry per category keeps it readable.
-const RULES: [RegExp, Category][] = [
-  [/\b(war|battle|siege|invasion|campaign|conflict|annex|conquest|blockade)\b/i, 'war'],
-  [/\b(revolution|uprising|revolt|insurrection|coup|rebellion|mutiny|barricade)\b/i, 'revolution'],
-  [/\b(treaty|peace|congress|accord|alliance|armistice|convention|partition)\b/i, 'treaty'],
-  [/\b(elect|election|president|parliament|assembly|republic|constitution|abdicat|accede|accession|governor|chancellor|minister|reform act|suffrage|crown|throne|regent|monarch)\b/i, 'politics'],
-  [/\b(plague|famine|earthquake|fire|flood|epidemic|cholera|eruption|drought|disaster|hurricane)\b/i, 'disaster'],
-  [/\b(discover|university|theory|invent|telescope|opera|symphony|novel|academy|painting|exhibition)\b/i, 'science'],
-  [/\b(church|pope|papal|religio|cathedral|synod|reformation|crusade|bishop)\b/i, 'religion'],
-  [/\b(expedition|voyage|explor|landing|colony|colonis|settle|frontier)\b/i, 'exploration'],
-  [/\b(trade|bank|market|tariff|gold rush|economic|company|railway|canal|currency)\b/i, 'economy'],
-]
+// Title-keyword inference, the working fallback. Order = priority. A trailing *
+// marks a stem: "annex*" also matches "annexed" and "annexation".
+const RULES: [RegExp, Category][] = (
+  [
+    ['war|wars|battle|siege|invasion|campaign|conflict|annex*|conque*|blockade', 'war'],
+    ['revolution*|uprising|revolt|insurrection|coup|rebellion|mutiny|barricade*', 'revolution'],
+    ['treaty|peace|congress|accord|alliance|armistice|convention|partition', 'treaty'],
+    ['elect|elected|election*|president|parliament|assembly|republic|constitution*|abdicat*|accede*|accession|governor|chancellor|minister|reform act|suffrage|crown*|throne|regent|monarch*', 'politics'],
+    ['plague|famine|earthquake|fire|flood*|epidemic|cholera|eruption|drought|disaster|hurricane', 'disaster'],
+    ['opera|symphony|novel|poem|poet|painting|painter|sculpt*|composer|ballet|art|architect*|literature', 'art'],
+    ['discover*|university|theory|invent*|telescope|academy|exhibition', 'science'],
+    ['church|pope|papal|religio*|cathedral|synod|reformation|crusade*|bishop', 'religion'],
+    ['expedition|voyage|explor*|landing|colony|coloni*|settle*|frontier', 'exploration'],
+    ['trade|bank|market|tariff|gold rush|economic|company|railway|canal|currency', 'economy'],
+  ] as const
+).map(([words, category]) => [new RegExp(`\\b(${words.replaceAll('*', '\\w*')})\\b`, 'i'), category])
 
 export function inferCategory(title: string): Category {
   for (const [re, cat] of RULES) if (re.test(title)) return cat

@@ -27,9 +27,9 @@ describe('summarizeYear', () => {
     expect(y['India']).toEqual([[], []])
   })
   it('pools sub-lanes when collapsed and separates them when expanded', () => {
-    expect(at(1849)['Habsburg Empire'][0]).toHaveLength(2)
+    expect(at(1849)['Habsburg Empire'][0]).toHaveLength(3)
     const open = at(1849, ['lane_habsburg'])
-    expect(open['Hungary'][0]).toHaveLength(2)
+    expect(open['Hungary'][0]).toHaveLength(3)
     expect(open['Vienna Court']).toEqual([[], []])
   })
 })

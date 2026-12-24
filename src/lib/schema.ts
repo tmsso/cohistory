@@ -3,7 +3,7 @@
 // known fields only: the rest of the app can then trust its invariants
 // (unique ids, valid lane references, no parent cycles, ordered dates).
 
-import type { HDate, Lane, LaneKind, LaneSource, Precision, SourceRef, Timeline, TimelineEvent } from '../types/timeline'
+import type { HDate, Lane, LaneKind, LaneSource, Precision, SourceRef, Subject, Timeline, TimelineEvent } from '../types/timeline'
 import { CATEGORIES, type Category } from '../categories'
 import { EMOJI, MAX_NOTE, type Annotation } from '../types/annotations'
 import { LOCALES, type Locale, type Localized } from '../i18n/locale'
@@ -122,6 +122,7 @@ function parseEvent(v: unknown): TimelineEvent {
     importance: Math.min(100, Math.max(0, num(o.importance, `the importance of ${what}`))),
     ...(o.description !== undefined && { description: parseText(o.description, `the description of ${what}`) }),
     ...parseSourceRef(o.sourceRef),
+    ...((o.subject === 'person' || o.subject === 'work') && { subject: o.subject as Subject }),
     // an unknown category (e.g. from a hand-edited file) falls back to inference
     ...(CATEGORIES.includes(o.category as Category) ? { category: o.category as Category } : {}),
   }
