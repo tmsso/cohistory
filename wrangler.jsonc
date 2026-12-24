@@ -1,0 +1,14 @@
+// Hosting: Cloudflare Workers serving plain files, with no server code.
+// Saved timelines belong to the web address, so renaming this strands them.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "cohistory",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "preview_urls": true,
+  "previews": {},
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

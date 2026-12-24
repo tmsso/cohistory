@@ -1,10 +1,23 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** The headers public/_headers sets for every page, for `vite preview` to send too. */
+function siteHeaders(): Record<string, string> {
+  const everyPage = readFileSync('public/_headers', 'utf8').split(/^\/\*$/m)[1].split(/\n\s*\n/)[0]
+  return Object.fromEntries(
+    everyPage.trim().split('\n').map((line) => {
+      const colon = line.indexOf(':')
+      return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()]
+    }),
+  )
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  preview: { headers: siteHeaders() },
   plugins: [
     react(),
     tailwindcss(),
@@ -30,7 +43,7 @@ export default defineConfig({
           { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['og.png'] },
     }),
   ],
 })

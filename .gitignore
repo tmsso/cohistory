@@ -31,3 +31,6 @@ review
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare's local tool
+.wrangler

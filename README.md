@@ -28,5 +28,11 @@ npm run dev
 | `npm run build` | production build in `dist/` |
 | `node scripts/check-wikidata.mjs Q17 1600 1900` | tries the Wikidata query against the live service |
 
+## Hosting
+
+Plain files on Cloudflare Workers, configured in `wrangler.jsonc`, with security headers in
+`public/_headers`. Saved timelines live in the visitor's browser and belong to the web
+address: changing the address leaves them behind unless people export them first.
+
 [DESIGN.md](DESIGN.md) covers the data model and architecture, [ROADMAP.md](ROADMAP.md)
 the plan and its status, and [IDEAS.md](IDEAS.md) what was considered and set aside.
