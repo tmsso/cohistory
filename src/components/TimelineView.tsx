@@ -36,7 +36,7 @@ export function TimelineView() {
     const s = useTimelineStore.getState()
     const box = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX).find((b) => b.event.id === selectedId)
     if (!box) return
-    const visibleTop = el.scrollTop
+    const visibleTop = el.scrollTop + AXIS_HEIGHT
     const visibleBottom = el.scrollTop + el.clientHeight - coveredHeight - 24
     const delta =
       box.y + box.h + 12 > visibleBottom
@@ -69,7 +69,7 @@ export function TimelineView() {
       <div className="flex w-full items-start" style={{ paddingBottom: coveredHeight > 0 ? coveredHeight + 24 : 0 }}>
         <LaneHeaders rows={rows} />
         <div
-          className="relative min-w-0 flex-1 overflow-hidden bg-surface"
+          className="relative min-w-0 flex-1 overflow-clip bg-surface"
           style={{ height: contentHeight }}
         >
           <TimelineCanvas rows={rows} />

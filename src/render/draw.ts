@@ -73,7 +73,19 @@ export function drawTimeline(
     if (a > 0.02) drawBadge(ctx, width, b, mark.emoji, a)
   }
   if (compareYear !== null) drawCursorLine(ctx, dims, ppy, panX, compareYear)
-  drawAxis(ctx, dims, ppy, panX)
+}
+
+/** The year axis has a canvas of its own, which stays put while lanes scroll under it. */
+export function drawAxisLayer(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  ppy: number,
+  panX: number,
+  compareYear: number | null,
+): void {
+  ctx.clearRect(0, 0, width, AXIS_HEIGHT + 1)
+  ctx.textBaseline = 'middle'
+  drawAxis(ctx, width, ppy, panX)
   if (compareYear !== null) drawCursorHandle(ctx, ppy, panX, compareYear)
 }
 
@@ -420,8 +432,7 @@ function overlaps(placed: Interval[], next: Interval): boolean {
   return false
 }
 
-function drawAxis(ctx: CanvasRenderingContext2D, dims: DrawDims, ppy: number, panX: number): void {
-  const { width } = dims
+function drawAxis(ctx: CanvasRenderingContext2D, width: number, ppy: number, panX: number): void {
   ctx.fillStyle = palette.panel
   ctx.fillRect(0, 0, width, AXIS_HEIGHT)
   ctx.strokeStyle = palette.line2

@@ -145,7 +145,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
       className="relative shrink-0 border-r border-line bg-headercol"
       style={{ width: HEADER_WIDTH }}
     >
-      <div style={{ height: AXIS_HEIGHT }} className="border-b border-line bg-panel" />
+      <div style={{ height: AXIS_HEIGHT }} className="sticky top-0 z-20 border-b border-line bg-panel" />
 
       <div ref={rowsRef} className="relative" style={{ height: rowsHeight }}>
         {rows.map((row, i) => {
