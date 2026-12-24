@@ -23,7 +23,7 @@ describe('duplicateLane', () => {
     const d = duplicateLane(doc, 'lane_habsburg', 'Copy')
     const copy = d.lanes.find((l) => l.title === 'Copy')!
     expect(order(d, copy.id)).toEqual(['Vienna Court', 'Hungary'])
-    expect(d.events.length - doc.events.length).toBe(6)
+    expect(d.events.length - doc.events.length).toBe(9)
   })
 })
 

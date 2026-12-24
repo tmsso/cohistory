@@ -59,3 +59,15 @@ test('the years stay visible while lanes scroll under them', async ({ page }) =>
   await page.mouse.click(canvas.x + target.x + target.w / 2, canvas.y + target.y + target.h / 2)
   expect((await view(page)).selectedId).toBeNull()
 })
+
+test('culture shares lanes with politics, and a lifetime does not look like a war', async ({ page }) => {
+  await open(page)
+  await shot(page, 'culture')
+  await expect(page.getByTestId('lane-title').getByText('India')).toBeInViewport() // the whole demo at a glance
+  await tapEvent(page, 'ev_hu_petofi')
+  const card = page.getByTestId('selection-card')
+  await expect(card).toContainText('Sándor Petőfi')
+  await expect(card).toContainText('Art & literature')
+  await expect(card).toContainText('lifetime')
+  await shot(page, 'culture-card')
+})

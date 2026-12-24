@@ -61,12 +61,17 @@ export interface Extent {
   max: number
 }
 
-/** First and last moment covered by any event, or null for an empty timeline. */
+/**
+ * First and last moment covered by the events, or null for an empty timeline.
+ * Lifetimes count only when there is nothing else: a poet born in 1823 should
+ * not stretch a view of 1848 by a quarter of a century.
+ */
 export function dataExtent(doc: Timeline): Extent | null {
   if (doc.events.length === 0) return null
   let min = Infinity
   let max = -Infinity
-  for (const e of doc.events) {
+  const events = doc.events.filter((e) => e.subject !== 'person')
+  for (const e of events.length > 0 ? events : doc.events) {
     min = Math.min(min, eventStartYear(e))
     max = Math.max(max, eventEndYear(e))
   }

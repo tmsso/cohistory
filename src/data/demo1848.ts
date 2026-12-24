@@ -127,5 +127,38 @@ export const demo1848: Timeline = {
       id: 'ev_in_punjab', laneId: 'lane_india', kind: 'point', importance: 75,
       title: 'Annexation of the Punjab', date: { year: 1849, month: 3, day: 29 },
     },
+
+    // Culture, on the same lanes as the politics it answered to. Kept short so
+    // that all six lanes still fit on one phone screen.
+    {
+      id: 'ev_fr_courbet', laneId: 'lane_france', kind: 'point', importance: 52, category: 'art', subject: 'work',
+      title: 'Courbet paints The Stone Breakers', date: { year: 1849 },
+      description: 'Realist painting of two labourers at work, now destroyed',
+    },
+    {
+      id: 'ev_de_lohengrin', laneId: 'lane_german', kind: 'point', importance: 60, category: 'art', subject: 'work',
+      title: 'Lohengrin premieres in Weimar', date: { year: 1850, month: 8, day: 28 },
+      description: 'Wagner missed his own premiere: he was in exile after the Dresden uprising',
+    },
+    {
+      id: 'ev_at_radetzky', laneId: 'lane_hb_vienna', kind: 'point', importance: 58, category: 'art', subject: 'work',
+      title: 'Radetzky March', date: { year: 1848, month: 8, day: 31 },
+      description: "Johann Strauss I's celebration of the Austrian victory in Italy",
+    },
+    {
+      id: 'ev_hu_petofi', laneId: 'lane_hb_hungary', kind: 'span', importance: 70, category: 'art', subject: 'person',
+      title: 'Sándor Petőfi', start: { year: 1823, month: 1, day: 1 }, end: { year: 1849, month: 7, day: 31, circa: true },
+      description: 'Poet of the Hungarian Revolution, lost at the Battle of Segesvár',
+    },
+    {
+      id: 'ev_hu_nemzeti', laneId: 'lane_hb_hungary', kind: 'point', importance: 64, category: 'art', subject: 'work',
+      title: 'National Song', date: { year: 1848, month: 3, day: 15 },
+      description: "Petőfi's poem, printed without the censor's leave on the day the revolution began",
+    },
+    {
+      id: 'ev_gb_manifesto', laneId: 'lane_britain', kind: 'point', importance: 78, category: 'art', subject: 'work',
+      title: 'Communist Manifesto', date: { year: 1848, month: 2, day: 21 },
+      description: 'Published in London, in German, on the eve of the February Revolution',
+    },
   ],
 }

@@ -7,6 +7,8 @@ import { localize, t } from '../i18n'
 import { categoryLabel, categoryColor, resolveCategory } from '../categories'
 
 /** DOM overlay card for the currently-selected event (DESIGN.md §5). */
+const SUBJECT = { person: 'subjectPerson', work: 'subjectWork' } as const
+
 export function SelectionCard() {
   const doc = useTimelineStore((s) => s.doc)
   const selectedId = useTimelineStore((s) => s.selectedId)
@@ -48,7 +50,7 @@ export function SelectionCard() {
               {categoryLabel(category)}
             </span>
             <span className="rounded-md bg-line px-1.5 py-0.5 font-medium text-ink-muted">
-              {ev.kind === 'point' ? t('kindPoint') : t('kindSpan')}
+              {t(ev.subject ? SUBJECT[ev.subject] : ev.kind === 'point' ? 'kindPoint' : 'kindSpan')}
             </span>
             <span className="tabular-nums">{t('importance', { n: ev.importance })}</span>
           </div>

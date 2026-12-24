@@ -31,6 +31,7 @@ export const categoryColors: Record<string, string> = {
   treaty: '#57A992',
   disaster: '#A972B5',
   science: '#54A9C9',
+  art: '#D078A0',
   religion: '#C2A24E',
   exploration: '#82AD5B',
   economy: '#C58A6B',

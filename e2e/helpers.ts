@@ -68,6 +68,11 @@ export async function tapEvent(page: Page, id: string) {
   })
   const b = (await boxes(page)).find((x) => x.id === id)
   if (!b) throw new Error(`event ${id} is not on screen`)
+  // Like a person would, first scroll it out from under the fixed year axis.
+  await page.evaluate((y) => {
+    const scroller = document.querySelector('[data-testid="timeline-canvas"]')!.closest('.overflow-y-auto')!
+    scroller.scrollTop = Math.min(scroller.scrollTop, y - 48)
+  }, b.y)
   const width = (await view(page)).viewportWidth
   const left = Math.max(b.x, 0)
   const right = Math.min(b.x + b.w, width)

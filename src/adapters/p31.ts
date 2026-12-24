@@ -22,6 +22,8 @@ const TABLE: Partial<Record<Category, string>> = {
   disaster: 'Q7944 Q168247 Q44512 Q12184 Q8068 Q7692360 Q168983 Q838718 Q3839081 Q8065 Q3199915 Q906512 Q8092',
   // world's fair
   science: 'Q172754',
+  // art movement, cultural movement, literary movement, art exhibition, music festival, premiere
+  art: 'Q968159 Q2198855 Q3326717 Q667276 Q868557 Q204854',
   // ecumenical council, synod, conclave
   religion: 'Q51645 Q111161 Q186431',
   // expedition, colonization

@@ -212,6 +212,7 @@ function spanGradient(ctx: CanvasRenderingContext2D, b: EventBox, boost: number)
 }
 
 function drawSpan(ctx: CanvasRenderingContext2D, b: EventBox, state: MarkerState): void {
+  const hollow = b.event.subject === 'person'
   const r = b.h / 2
   const boost = state === 'hover' ? 0.12 : state === 'selected' ? 0.08 : 0
 
@@ -223,22 +224,22 @@ function drawSpan(ctx: CanvasRenderingContext2D, b: EventBox, state: MarkerState
   }
   ctx.beginPath()
   ctx.roundRect(b.x, b.y, b.w, b.h, r)
-  ctx.fillStyle = spanGradient(ctx, b, boost)
-  ctx.fill()
+  if (hollow) {
+    ctx.fillStyle = palette.surface
+    ctx.fill()
+    ctx.fillStyle = withAlpha(categoryColor(b.category), 0.16 + boost)
+    ctx.fill()
+    ctx.strokeStyle = categoryColor(b.category)
+    ctx.lineWidth = 1.25
+    ctx.stroke()
+  } else {
+    ctx.fillStyle = spanGradient(ctx, b, boost)
+    ctx.fill()
+  }
   if (state === 'selected') ctx.restore()
 
   // top sheen for depth
-  ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(b.x, b.y, b.w, b.h, r)
-  ctx.clip()
-  ctx.strokeStyle = withAlpha('#FFFFFF', 0.16)
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(b.x + r, b.y + 0.75)
-  ctx.lineTo(b.x + b.w - r, b.y + 0.75)
-  ctx.stroke()
-  ctx.restore()
+  if (!hollow) drawSheen(ctx, b, r)
 
   if (state === 'selected') {
     ctx.save()
@@ -253,7 +254,21 @@ function drawSpan(ctx: CanvasRenderingContext2D, b: EventBox, state: MarkerState
   }
 
   const icon = spanIconLayout(b)
-  if (icon.show) drawCategoryGlyph(ctx, b.category, icon.cx, icon.cy, icon.r, GLYPH_DARK)
+  if (icon.show) drawCategoryGlyph(ctx, b.category, icon.cx, icon.cy, icon.r, hollow ? categoryColor(b.category) : GLYPH_DARK, b.event.subject)
+}
+
+function drawSheen(ctx: CanvasRenderingContext2D, b: EventBox, r: number): void {
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(b.x, b.y, b.w, b.h, r)
+  ctx.clip()
+  ctx.strokeStyle = withAlpha('#FFFFFF', 0.16)
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(b.x + r, b.y + 0.75)
+  ctx.lineTo(b.x + b.w - r, b.y + 0.75)
+  ctx.stroke()
+  ctx.restore()
 }
 
 function drawDot(ctx: CanvasRenderingContext2D, b: EventBox, state: MarkerState): void {
@@ -280,7 +295,7 @@ function drawDot(ctx: CanvasRenderingContext2D, b: EventBox, state: MarkerState)
   ctx.strokeStyle = state === 'selected' ? palette.accent : palette.surface
   ctx.stroke()
 
-  if (r >= 5) drawCategoryGlyph(ctx, b.category, cx, b.centerY, r * 0.6, GLYPH_DARK)
+  if (r >= 5) drawCategoryGlyph(ctx, b.category, cx, b.centerY, r * 0.6, GLYPH_DARK, b.event.subject)
 }
 
 const BADGE_R = 8
