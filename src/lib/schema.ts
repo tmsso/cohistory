@@ -3,7 +3,7 @@
 // known fields only: the rest of the app can then trust its invariants
 // (unique ids, valid lane references, no parent cycles, ordered dates).
 
-import type { HDate, Lane, LaneKind, Precision, Timeline, TimelineEvent } from '../types/timeline'
+import type { HDate, Lane, LaneKind, Precision, SourceRef, Timeline, TimelineEvent } from '../types/timeline'
 import { CATEGORIES, type Category } from '../categories'
 import { EMOJI, MAX_NOTE, type Annotation } from '../types/annotations'
 import { LOCALES, type Locale, type Localized } from '../i18n/locale'
@@ -91,6 +91,16 @@ function parseLane(v: unknown): Lane {
   }
 }
 
+/** Provenance is optional: keep it when sound, drop it otherwise. */
+function parseSourceRef(v: unknown): { sourceRef?: SourceRef } {
+  const o = (v ?? {}) as Obj
+  if (o.source !== 'wikidata' || typeof o.id !== 'string' || !/^Q\d+$/.test(o.id)) return {}
+  const article = o.article === undefined ? undefined : parseText(o.article, 'an article title')
+  return {
+    sourceRef: { source: 'wikidata', id: o.id, ...(typeof article === 'object' && { article }) },
+  }
+}
+
 function parseEvent(v: unknown): TimelineEvent {
   const o = obj(v, 'an event')
   const id = str(o.id, 'an event id')
@@ -100,6 +110,8 @@ function parseEvent(v: unknown): TimelineEvent {
     laneId: str(o.laneId, `the lane of ${what}`),
     title: parseText(o.title, `the title of ${what}`),
     importance: Math.min(100, Math.max(0, num(o.importance, `the importance of ${what}`))),
+    ...(o.description !== undefined && { description: parseText(o.description, `the description of ${what}`) }),
+    ...parseSourceRef(o.sourceRef),
     // an unknown category (e.g. from a hand-edited file) falls back to inference
     ...(CATEGORIES.includes(o.category as Category) ? { category: o.category as Category } : {}),
   }

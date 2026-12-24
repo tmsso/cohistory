@@ -2,11 +2,13 @@
 // production bundles never contain it.
 import { useTimelineStore } from './store/timelineStore'
 import { isAnimating } from './store/viewTween'
+import { wikidata } from './adapters/wikidata'
 import { computeEventBoxes, computeLaneRows } from './render/geometry'
 
 export interface TestHook {
   store: typeof useTimelineStore
   isAnimating: () => boolean
+  wikidata: typeof wikidata
   /** Canvas-local boxes for every event currently placed on a row. */
   boxes: () => { id: string; x: number; y: number; w: number; h: number; subRow: number; rowId: string }[]
 }
@@ -20,6 +22,7 @@ declare global {
 window.__cohistory = {
   store: useTimelineStore,
   isAnimating,
+  wikidata,
   boxes: () => {
     const s = useTimelineStore.getState()
     const rows = computeLaneRows(s.doc, s.viewportHeight, s.expandedLaneIds)

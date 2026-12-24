@@ -73,6 +73,14 @@ export function MenuSheet() {
           close()
         }}
       />
+      <a
+        href="https://www.wikidata.org"
+        target="_blank"
+        rel="noreferrer"
+        className="flex min-h-11 items-center px-2 text-xs text-ink-muted underline-offset-2 hover:underline"
+      >
+        {t('credit')}
+      </a>
     </Sheet>
   )
 }

@@ -32,7 +32,7 @@ export function drawTimeline(
   ppy: number,
   panX: number,
   rows: LaneRow[],
-  boxes: EventBox[],
+  allBoxes: EventBox[],
   selectedId: string | null,
   hoveredId: string | null,
   compareYear: number | null = null,
@@ -40,6 +40,9 @@ export function drawTimeline(
 ): void {
   const { width, height } = dims
   const threshold = visibilityThreshold(ppy)
+  // Imports bring hundreds of events, mostly off screen. The left margin keeps
+  // labels whose marker is just out of view.
+  const boxes = allBoxes.filter((b) => b.x < width + 20 && b.x + b.w > -300)
 
   ctx.clearRect(0, 0, width, height)
   ctx.textBaseline = 'middle'
@@ -115,9 +118,9 @@ function drawCursorHandle(ctx: CanvasRenderingContext2D, ppy: number, panX: numb
 }
 
 function niceStep(ppy: number, minPx: number): number {
-  const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]
+  const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]
   for (const s of steps) if (s * ppy >= minPx) return s
-  return 1000
+  return 10000
 }
 
 function pickMinor(major: number, ppy: number): number {
