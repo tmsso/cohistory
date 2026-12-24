@@ -31,7 +31,7 @@ async function clickButton(page, label, times = 1) {
 
 // Try clicking along a lane row until the selection card appears.
 async function selectEventOnLane(page, laneIndex) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await page.getByTestId('timeline-canvas').boundingBox()
   const header = await page.locator('[data-testid="lane-header"]').nth(laneIndex).boundingBox()
   for (const f of [0.25, 0.75, 0.5]) {
     const y = header.y + header.height * f

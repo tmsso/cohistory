@@ -33,7 +33,7 @@ export const poll = <T>(read: () => T | Promise<T>) => expect.poll(read, { inter
 
 export async function open(page: Page, path = '/') {
   await page.goto(path)
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.getByTestId('timeline-canvas')).toBeVisible()
   await page.waitForFunction(() => window.__cohistory!.store.getState().viewportWidth > 50)
 }
 
@@ -71,7 +71,7 @@ export async function tapEvent(page: Page, id: string) {
   const width = (await view(page)).viewportWidth
   const left = Math.max(b.x, 0)
   const right = Math.min(b.x + b.w, width)
-  await page.locator('canvas').click({ position: { x: (left + right) / 2, y: b.y + b.h / 2 } })
+  await page.getByTestId('timeline-canvas').click({ position: { x: (left + right) / 2, y: b.y + b.h / 2 } })
 }
 
 export const shot = (page: Page, name: string) =>

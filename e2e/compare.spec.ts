@@ -14,7 +14,7 @@ const start = async (page: Page) => {
 
 test('a tap places the cursor and lists every lane, empty ones included', async ({ page }) => {
   await start(page)
-  await page.locator('canvas').click({ position: { x: await xOf(page, 1850), y: 90 } })
+  await page.getByTestId('timeline-canvas').click({ position: { x: await xOf(page, 1850), y: 90 } })
   await expect(year(page)).toHaveText('1850')
   const panel = page.getByTestId('compare-panel')
   await expect(panel.getByTestId('compare-lane')).toHaveCount(2)
@@ -28,7 +28,7 @@ test('a tap places the cursor and lists every lane, empty ones included', async 
 test('dragging the axis handle scrubs live and leaves the view alone', async ({ page }) => {
   await start(page)
   const before = await view(page)
-  const c = (await page.locator('canvas').boundingBox())!
+  const c = (await page.getByTestId('timeline-canvas').boundingBox())!
   await page.mouse.move(c.x + (await xOf(page, 1848)), c.y + 20)
   await page.mouse.down()
   const seen = new Set<string>()
@@ -45,7 +45,7 @@ test('dragging the axis handle scrubs live and leaves the view alone', async ({ 
 test('dragging elsewhere still pans', async ({ page }) => {
   await start(page)
   const before = await view(page)
-  const c = (await page.locator('canvas').boundingBox())!
+  const c = (await page.getByTestId('timeline-canvas').boundingBox())!
   const x = c.x + c.width * 0.9
   await page.mouse.move(x, c.y + 120)
   await page.mouse.down()
@@ -56,7 +56,7 @@ test('dragging elsewhere still pans', async ({ page }) => {
 
 test('an entry opens its event; dismissing returns to the summary; exit restores taps', async ({ page }) => {
   await start(page)
-  await page.locator('canvas').click({ position: { x: await xOf(page, 1850), y: 90 } })
+  await page.getByTestId('timeline-canvas').click({ position: { x: await xOf(page, 1850), y: 90 } })
   await page.getByTestId('compare-panel').getByRole('button', { name: /Great Famine/ }).click()
   await expect(page.getByTestId('selection-card')).toContainText('Great Famine')
   await expect(page.getByTestId('compare-panel')).toHaveCount(0)
@@ -70,7 +70,7 @@ test('an entry opens its event; dismissing returns to the summary; exit restores
 
 test('a quick tap right after leaving the mode is not taken for a double tap', async ({ page }) => {
   await start(page)
-  const c = (await page.locator('canvas').boundingBox())!
+  const c = (await page.getByTestId('timeline-canvas').boundingBox())!
   const b = (await page.getByRole('button', { name: /Compare one year/ }).boundingBox())!
   const { ppy } = await view(page)
   const t0 = Date.now()
@@ -84,7 +84,7 @@ test('a quick tap right after leaving the mode is not taken for a double tap', a
 test('an entry outside the current view is brought on screen', async ({ page }) => {
   await start(page)
   await page.getByRole('button', { name: 'Expand Habsburg Empire' }).click()
-  await page.locator('canvas').click({ position: { x: await xOf(page, 1849), y: 90 } })
+  await page.getByTestId('timeline-canvas').click({ position: { x: await xOf(page, 1849), y: 90 } })
   await page.evaluate(() => {
     const s = window.__cohistory!.store.getState()
     s.markTouched()

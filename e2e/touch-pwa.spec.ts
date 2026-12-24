@@ -33,7 +33,7 @@ test('every control is at least 44×44, on every screen', async ({ page }) => {
 test('text size scales labels and canvas, and persists', async ({ page }) => {
   await open(page)
   const height = () => page.getByTestId('lane-title').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
-  const pixels = () => page.evaluate(() => document.querySelector('canvas')!.toDataURL())
+  const pixels = () => page.evaluate(() => document.querySelector<HTMLCanvasElement>('[data-testid="timeline-canvas"]')!.toDataURL())
   const [h, px] = [await height(), await pixels()]
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('radio', { name: 'Largest' }).check({ force: true })

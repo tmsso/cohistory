@@ -29,7 +29,7 @@ test('an edit made right before leaving is still saved', async ({ page }) => {
   await open(page)
   await removeLane(page, 'India')
   await page.reload()
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.getByTestId('timeline-canvas')).toBeVisible()
   expect(await laneTitles(page)).not.toContain('India')
 })
 

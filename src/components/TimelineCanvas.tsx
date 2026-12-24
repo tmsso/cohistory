@@ -5,7 +5,7 @@ import { useUiStore } from '../store/uiStore'
 import { useSettings } from '../store/settingsStore'
 import { AXIS_HEIGHT, computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
 import { cancelTween, zoomAround } from '../store/viewTween'
-import { drawTimeline } from '../render/draw'
+import { drawAxisLayer, drawTimeline } from '../render/draw'
 import { BASE_YEAR, clampZoom, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 
 const DRAG_THRESHOLD = 4
@@ -17,6 +17,7 @@ const store = useTimelineStore
 
 export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const axisRef = useRef<HTMLCanvasElement>(null)
   const sizeRef = useRef({ width: 0, height: 0 })
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const dragRef = useRef<{ startX: number; startPan: number; moved: boolean } | null>(null)
@@ -47,7 +48,10 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
     const s = store.getState()
     const rows = rowsRef.current
     const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
-    drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId, useUiStore.getState().compareYear, s.annotations)
+    const { compareYear } = useUiStore.getState()
+    drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId, compareYear, s.annotations)
+    const axis = axisRef.current?.getContext('2d')
+    if (axis) drawAxisLayer(axis, sizeRef.current.width, s.ppy, s.panX, compareYear)
   }, [])
 
   // Size to parent in device pixels; the store auto-fits until the user takes control.
@@ -60,12 +64,16 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       const w = parent.clientWidth
       const h = parent.clientHeight
       sizeRef.current = { width: w, height: h }
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      canvas.style.width = `${w}px`
-      canvas.style.height = `${h}px`
-      const ctx = canvas.getContext('2d')
-      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const resize = (c: HTMLCanvasElement | null, height: number) => {
+        if (!c) return
+        c.width = Math.round(w * dpr)
+        c.height = Math.round(height * dpr)
+        c.style.width = `${w}px`
+        c.style.height = `${height}px`
+        c.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+      resize(canvas, h)
+      resize(axisRef.current, AXIS_HEIGHT + 1)
       store.getState().setViewport(w)
       draw()
     })
@@ -117,6 +125,9 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
     return { x: clientX - (r?.left ?? 0), y: clientY - (r?.top ?? 0) }
   }
 
+  /** Whether a press is on the year axis, which covers whatever lane is scrolled beneath it. */
+  const onAxis = (clientY: number) => clientY < (axisRef.current?.getBoundingClientRect().bottom ?? 0)
+
   /** Put the compare cursor on the year under a canvas x position. */
   const scrubTo = (x: number) => {
     const s = store.getState()
@@ -134,7 +145,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
       const cursorX = yearToX(compareYear + 0.5, s.ppy, s.panX)
-      if (p.y <= AXIS_HEIGHT || Math.abs(p.x - cursorX) <= CURSOR_GRAB) {
+      if (onAxis(e.clientY) || Math.abs(p.x - cursorX) <= CURSOR_GRAB) {
         scrubbing.current = true
         s.select(null)
         scrubTo(p.x)
@@ -196,7 +207,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
       const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
-      const hit = hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
+      const hit = onAxis(e.clientY) ? null : hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
       s.setHovered(hit ? hit.event.id : null)
     }
   }, [])
@@ -243,7 +254,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
           return
         }
         const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
-        const hit = hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
+        const hit = onAxis(e.clientY) ? null : hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
         s.select(hit ? hit.event.id : null)
       }
     },
@@ -251,14 +262,22 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   )
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onPointerLeave={() => store.getState().setHovered(null)}
-    />
+    <>
+      {/* Zero-height sticky wrapper: the axis floats over the top without taking space.
+          Touches pass through to the canvas below, which knows about the axis (onAxis). */}
+      <div className="pointer-events-none sticky top-0 z-10 h-0">
+        <canvas ref={axisRef} aria-hidden className="block" />
+      </div>
+      <canvas
+        ref={canvasRef}
+        data-testid="timeline-canvas"
+        className="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerLeave={() => store.getState().setHovered(null)}
+      />
+    </>
   )
 }

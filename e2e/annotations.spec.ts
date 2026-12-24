@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 const badgePixels = async (page: Page, id: string) => {
   const b = (await boxes(page)).find((x) => x.id === id)!
   return page.evaluate(({ x, y }) => {
-    const c = document.querySelector('canvas')!
+    const c = document.querySelector<HTMLCanvasElement>('[data-testid="timeline-canvas"]')!
     const k = c.width / c.clientWidth
     const d = c.getContext('2d')!.getImageData((x - 6) * k, (y - 6) * k, 13 * k, 13 * k).data
     let warm = 0
