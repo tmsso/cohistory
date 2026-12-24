@@ -12,6 +12,7 @@ export interface TestHook {
   isAnimating: () => boolean
   wikidata: typeof wikidata
   play: typeof usePlayStore
+  ui: typeof useUiStore
   setCompareYear: (year: number) => void
   /** Canvas-local boxes for every event currently placed on a row. */
   boxes: () => { id: string; x: number; y: number; w: number; h: number; subRow: number; rowId: string }[]
@@ -28,6 +29,7 @@ window.__cohistory = {
   isAnimating,
   wikidata,
   play: usePlayStore,
+  ui: useUiStore,
   setCompareYear: (year) => useUiStore.getState().setCompareYear(year),
   boxes: () => {
     const s = useTimelineStore.getState()

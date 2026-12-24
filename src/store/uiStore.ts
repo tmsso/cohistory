@@ -28,6 +28,8 @@ interface UiState {
   coveredHeight: number
   /** opens the browser's install prompt; null when it is not on offer */
   install: (() => void) | null
+  /** a newer tab has taken over the timeline */
+  otherTab: boolean
   /** bumped to show the first-run tips again */
   tipsReplay: number
   showToast: (text: string, opts?: Partial<Omit<Toast, 'id' | 'text'>>) => void
@@ -53,6 +55,7 @@ export const useUiStore = create<UiState>((set) => ({
   revealLaneId: null,
   coveredHeight: 0,
   install: null,
+  otherTab: false,
   tipsReplay: 0,
   showToast: (text, opts) => set({ toast: { tone: 'info', ...opts, id: nextToastId++, text } }),
   // Passing an id makes a stale timer harmless once a newer toast is showing.

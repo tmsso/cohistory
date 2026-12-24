@@ -37,7 +37,7 @@ export function MenuSheet() {
         label={t('exportJson')}
         hint={t('exportHint')}
         onClick={() => {
-          exportFile()
+          void exportFile()
           close()
         }}
       />
