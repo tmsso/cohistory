@@ -81,7 +81,7 @@ export default function App() {
       {sheet === 'jump' && <JumpSheet />}
       {sheet === 'import' && <ImportSheet />}
       {sheet === 'lane' && sheetLaneId && <LaneSheet laneId={sheetLaneId} />}
-      {sheet === 'event' && sheetEventId && <EventSheet key={sheetEventId} eventId={sheetEventId} />}
+      {sheet === 'event' && <EventSheet key={sheetEventId} eventId={sheetEventId} />}
     </div>
   )
 }

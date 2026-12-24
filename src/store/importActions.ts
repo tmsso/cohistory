@@ -4,7 +4,7 @@
 import { wikidata } from '../adapters/wikidata'
 import { laneKindOf, type Entity } from '../adapters/wikidataSearch'
 import { SourceError, type SourceFailure } from '../adapters/types'
-import { addImportedLane, updateImportedLane } from '../lib/importLane'
+import { addLane, updateImportedLane } from '../lib/importLane'
 import { newId } from '../lib/laneOps'
 import { t, type StringKey } from '../i18n'
 import type { LaneSource, TimelineEvent } from '../types/timeline'
@@ -59,7 +59,7 @@ export async function importLane(
     update(targetId, source, events, true)
   } else {
     withUndo(t('importDone', { n: events.length, title: entity.label }), () =>
-      current().setDoc(addImportedLane(current().doc, { id: laneId, title: entity.label.slice(0, 80), kind, source }, events)),
+      current().setDoc(addLane(current().doc, { id: laneId, title: entity.label.slice(0, 80), kind, source }, events)),
       { movesView: true },
     )
   }

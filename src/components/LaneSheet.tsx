@@ -68,6 +68,7 @@ function Actions({
           {t('rename')}
         </button>
       </form>
+      <Item label={t('addEventHere')} onClick={() => useUiStore.getState().openNewEvent(lane.id)} />
       {lane.parentId === null && (
         <Item
           label={t('addSubLane')}

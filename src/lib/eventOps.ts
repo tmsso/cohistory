@@ -2,7 +2,7 @@
 
 import type { Lane, Timeline, TimelineEvent } from '../types/timeline'
 import { getLocale, localize, type Localized } from '../i18n/locale'
-import { lanesUpdatedWith } from './importLane'
+import { addLane, lanesUpdatedWith } from './importLane'
 
 /** Importance in the three steps people choose from. */
 export const LEVELS = { major: 90, normal: 65, detail: 30 } as const
@@ -63,6 +63,12 @@ export function replaceEvent(doc: Timeline, event: TimelineEvent): Timeline {
     lanes: moved ? withoutReturn(doc, old, event.laneId) : doc.lanes,
     events: doc.events.map((e) => (e.id === event.id ? next : e)),
   }
+}
+
+/** Add an event; with `newLane`, on a new lane at the bottom, whose id the event carries. */
+export function addEvent(doc: Timeline, event: TimelineEvent, newLane?: string): Timeline {
+  if (newLane === undefined) return { ...doc, events: [...doc.events, event] }
+  return addLane(doc, { id: event.laneId, title: newLane, kind: 'region' }, [event])
 }
 
 export function deleteEvent(doc: Timeline, eventId: string): Timeline {

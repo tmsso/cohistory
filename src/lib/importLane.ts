@@ -8,10 +8,10 @@ export function lanesFrom(doc: Timeline, entityId: string): Lane[] {
   return doc.lanes.filter((l) => l.source?.id === entityId && !l.source.part)
 }
 
-/** A new lane at the bottom, holding the fetched events. */
-export function addImportedLane(
+/** A new lane at the bottom, holding these events. */
+export function addLane(
   doc: Timeline,
-  lane: { id: string; title: string; kind: LaneKind; source: LaneSource },
+  lane: { id: string; title: string; kind: LaneKind; source?: LaneSource },
   events: TimelineEvent[],
 ): Timeline {
   const order = childrenOf(doc, null).reduce((m, l) => Math.max(m, l.order), -1) + 1

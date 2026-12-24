@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { hu } from '../src/i18n/strings'
-import { expect, getDoc, open, settledView, shot, tapEvent, test } from './helpers'
+import { expect, getDoc, laneTitles, open, openLane, settledView, shot, tapEvent, test } from './helpers'
 
 const event = async (page: Page, id: string) => (await getDoc(page)).events.find((e) => e.id === id)
 const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -112,4 +112,82 @@ test('the form fits a phone at every size and language, with 44px controls', asy
     return out
   })
   expect(problems).toEqual([])
+})
+
+const add = (page: Page) => page.getByRole('button', { name: 'Add event' }).click()
+
+/** Close the card, then tap where the event should be: a hidden event would not react. */
+async function expectTappable(page: Page, title: string) {
+  await settledView(page)
+  await page.getByTestId('selection-card').getByRole('button', { name: 'Dismiss' }).click()
+  // Both move the lanes: the closing card, and bringing a changed lane into view (0.7 s).
+  await expect(page.getByTestId('selection-card')).toHaveCount(0)
+  await page.waitForFunction(() => window.__cohistory!.ui.getState().revealLaneId === null)
+  const added = (await getDoc(page)).events.find((e) => e.title === title)!
+  await tapEvent(page, added.id)
+  await expect(page.getByTestId('selection-card')).toContainText(title)
+  return added
+}
+
+test('add an event: it lands in the year on screen and is visible at once', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Jump to a year' }).click()
+  await page.getByRole('textbox', { name: 'Year' }).fill('1846')
+  await page.getByRole('button', { name: 'Go', exact: true }).click()
+  await settledView(page)
+  await add(page)
+  await expect(page.getByRole('textbox', { name: 'Date' })).toHaveValue('1846')
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  await shot(page, 'add-event')
+  await page.getByLabel('Title').fill('Oregon Treaty signed')
+  await expect(page.getByLabel('Category')).toContainText('Automatic: Treaty')
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('toast')).toContainText('Added “Oregon Treaty signed”')
+  expect(await expectTappable(page, 'Oregon Treaty signed')).toMatchObject({ kind: 'point', date: { year: 1846 }, laneId: 'lane_france' })
+  await page.waitForTimeout(700) // autosave
+  await open(page)
+  expect((await getDoc(page)).events.some((e) => e.title === 'Oregon Treaty signed')).toBe(true)
+})
+
+test('a new event stays visible with centuries on screen, and far outside the view', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => window.__cohistory!.store.getState().setView(1, 0))
+  await add(page)
+  await page.getByLabel('Title').fill('Seen from afar')
+  await page.keyboard.press('Enter')
+  await expectTappable(page, 'Seen from afar')
+  expect((await settledView(page)).ppy).toBe(1) // important enough: no need to zoom in
+
+  await add(page)
+  await page.getByLabel('Title').fill('Caesar dies')
+  await page.getByRole('textbox', { name: 'Date' }).fill('44')
+  await page.getByRole('button', { name: 'Date: BCE' }).click()
+  await page.getByRole('radio', { name: 'Detail' }).check({ force: true })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  expect(await expectTappable(page, 'Caesar dies')).toMatchObject({ date: { year: -43 } })
+})
+
+test('add from a lane, to a sub-lane of a collapsed one, and to a new lane', async ({ page }) => {
+  await open(page)
+  await openLane(page, 'India')
+  await page.getByRole('button', { name: 'Add an event here' }).click()
+  await expect(page.getByLabel('Lane', { exact: true })).toHaveValue('lane_india')
+  await page.getByLabel('Title').fill('First railway')
+  await page.keyboard.press('Enter')
+  await expectTappable(page, 'First railway')
+
+  await add(page)
+  await expect(page.getByLabel('Lane', { exact: true })).toHaveValue('lane_india') // that of the selected event
+  await page.getByLabel('Lane', { exact: true }).selectOption({ label: 'Habsburg Empire › Hungary' })
+  await page.getByLabel('Title').fill('Buda siege')
+  await page.keyboard.press('Enter')
+  await expectTappable(page, 'Buda siege')
+
+  await add(page)
+  await page.getByLabel('Lane', { exact: true }).selectOption({ label: 'New lane' })
+  await page.getByLabel('New lane name').fill('Japan')
+  await page.getByLabel('Title').fill('Perry arrives')
+  await page.keyboard.press('Enter')
+  await expectTappable(page, 'Perry arrives')
+  expect(await laneTitles(page)).toContain('Japan')
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addImportedLane, lanesFrom, updateImportedLane } from './importLane'
+import { addLane, lanesFrom, updateImportedLane } from './importLane'
 import { mergeLanes, splitLane } from './laneOps'
 import { demo1848 } from '../data/demo1848'
 import type { LaneSource, TimelineEvent } from '../types/timeline'
@@ -8,7 +8,7 @@ const source: LaneSource = { source: 'wikidata', id: 'Q17', from: 1600, to: 1900
 const event = (id: string, qid: string, title = qid): TimelineEvent => ({
   id, laneId: '', title, importance: 50, kind: 'point', date: { year: 1700 }, sourceRef: { source: 'wikidata', id: qid },
 })
-const imported = addImportedLane(demo1848, { id: 'jp', title: 'Japan', kind: 'region', source }, [event('a', 'Q1'), event('b', 'Q2')])
+const imported = addLane(demo1848, { id: 'jp', title: 'Japan', kind: 'region', source }, [event('a', 'Q1'), event('b', 'Q2')])
 
 describe('importing', () => {
   it('adds a lane below the others and leaves them alone', () => {
@@ -36,7 +36,7 @@ describe('importing', () => {
     expect(again.doc.events.find((e) => e.id === 'a')!.laneId).toBe('sub')
   })
   it('keeps the same event separate in another lane', () => {
-    const two = addImportedLane(imported, { id: 'fr', title: 'France', kind: 'region', source: { ...source, id: 'Q142' } }, [event('c', 'Q1')])
+    const two = addLane(imported, { id: 'fr', title: 'France', kind: 'region', source: { ...source, id: 'Q142' } }, [event('c', 'Q1')])
     expect(two.events.filter((e) => e.sourceRef?.id === 'Q1').map((e) => e.laneId)).toEqual(['jp', 'fr'])
   })
   it('still recognises events after a split, and offers only the original lane for updating', () => {
