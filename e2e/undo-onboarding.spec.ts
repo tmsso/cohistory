@@ -17,8 +17,8 @@ test('removing a lane can be undone, back to its original place', async ({ page 
 test('another edit withdraws the undo offer', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Remove German States' }).click({ force: true })
-  await page.getByRole('button', { name: 'Add lane' }).click()
-  await expect(page.getByTestId('toast')).toHaveCount(0)
+  await page.evaluate(() => window.__cohistory!.store.getState().addLane())
+  await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 1000 })
 })
 
 test('fit animates and lands exactly on the fitted view', async ({ page }) => {

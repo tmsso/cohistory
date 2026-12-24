@@ -16,7 +16,6 @@ test('lanes, view and expansion survive a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Expand Habsburg Empire' }).click()
   await page.getByRole('button', { name: 'Remove India' }).click({ force: true })
   await page.getByRole('button', { name: 'Zoom in' }).click()
-  await page.waitForTimeout(50) // let the zoom animation start
   const [doc, v] = [await getDoc(page), await settledView(page)]
   await saved(page)
   await open(page)

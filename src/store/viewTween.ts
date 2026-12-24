@@ -15,6 +15,8 @@ let target: View | null = null
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+export const isAnimating = () => target !== null
+
 export function cancelTween(): void {
   if (frame !== null) cancelAnimationFrame(frame)
   frame = null
