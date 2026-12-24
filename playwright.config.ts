@@ -23,6 +23,8 @@ export default defineConfig({
     // No GPU on CI or the dev box: skipping the fallback probing speeds up launches.
     launchOptions: { args: ['--disable-gpu', '--disable-extensions'] },
     // Recording costs a lot of CPU, so only CI (where you can't just rerun) does it.
+    // Tests about motion opt back in; the rest should not sit through it.
+    contextOptions: { reducedMotion: 'reduce' },
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [

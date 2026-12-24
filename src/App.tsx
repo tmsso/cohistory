@@ -7,6 +7,7 @@ import { TimelineView } from './components/TimelineView'
 import { SelectionCard } from './components/SelectionCard'
 import { MenuSheet } from './components/MenuSheet'
 import { JumpSheet } from './components/JumpSheet'
+import { LaneSheet } from './components/LaneSheet'
 import { Dock } from './components/Dock'
 import { Toast } from './components/Toast'
 import { Onboarding } from './components/Onboarding'
@@ -16,6 +17,7 @@ export default function App() {
   const title = useTimelineStore((s) => s.doc.title)
   const hydrated = useTimelineStore((s) => s.hydrated)
   const sheet = useUiStore((s) => s.sheet)
+  const sheetLaneId = useUiStore((s) => s.sheetLaneId)
   const openSheet = useUiStore((s) => s.openSheet)
 
   useEffect(() => {
@@ -53,6 +55,7 @@ export default function App() {
       <Dock />
       {sheet === 'menu' && <MenuSheet />}
       {sheet === 'jump' && <JumpSheet />}
+      {sheet === 'lane' && sheetLaneId && <LaneSheet laneId={sheetLaneId} />}
     </div>
   )
 }

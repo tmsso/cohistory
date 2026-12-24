@@ -21,6 +21,8 @@ export function subtreeIds(doc: Timeline, laneId: string): string[] {
 export interface VisibleLane {
   lane: Lane
   depth: number
+  /** an expanded parent's own events, shown as the first row of its group */
+  own?: boolean
 }
 
 /**
@@ -33,6 +35,10 @@ export function visibleLanes(doc: Timeline, expandedIds: readonly string[]): Vis
   const walk = (parentId: string | null, depth: number) => {
     for (const lane of childrenOf(doc, parentId)) {
       if (expandedIds.includes(lane.id) && hasChildren(doc, lane.id)) {
+        // Without this row, events placed directly on the parent would vanish.
+        if (doc.events.some((e) => e.laneId === lane.id)) {
+          out.push({ lane, depth: depth + 1, own: true })
+        }
         walk(lane.id, depth + 1)
       } else {
         out.push({ lane, depth })
