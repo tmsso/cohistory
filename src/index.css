@@ -52,6 +52,19 @@ body {
     opacity: 0;
   }
 }
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  60% {
+    transform: scale(1.2) rotate(6deg);
+  }
+}
+.anim-pop {
+  display: inline-block;
+  animation: pop 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
 .anim-rise {
   animation: rise 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -69,7 +82,8 @@ body {
   .anim-rise,
   .anim-sink,
   .anim-fade,
-  .anim-late {
+  .anim-late,
+  .anim-pop {
     animation: none;
   }
 }

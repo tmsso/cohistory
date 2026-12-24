@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Minimap } from './Minimap'
+import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
 import { useTimelineStore } from '../store/timelineStore'
 import { xToYear } from '../lib/scale'
@@ -10,6 +11,7 @@ import { t } from '../i18n'
 export function Dock() {
   const openSheet = useUiStore((s) => s.openSheet)
   const comparing = useUiStore((s) => s.compareYear !== null)
+  const playing = usePlayStore((s) => s.before !== null)
   const setCompareYear = useUiStore((s) => s.setCompareYear)
   return (
     <nav
@@ -28,20 +30,24 @@ export function Dock() {
         <DockButton label={t('fitHint')} testId="fit" onClick={animateFit}>
           <span className="text-xs font-semibold">{t('fit')}</span>
         </DockButton>
-        <DockButton label={t('jumpTitle')} onClick={() => openSheet('jump')}>
-          <span className="text-xs font-semibold">{t('year')}</span>
-        </DockButton>
-        <DockButton
-          label={t('compareTitle')}
-          pressed={comparing}
-          onClick={() => {
-            const s = useTimelineStore.getState()
-            s.select(null)
-            setCompareYear(comparing ? null : Math.floor(xToYear(s.viewportWidth / 2, s.ppy, s.panX)))
-          }}
-        >
-          <span className="text-xs font-semibold">{t('compare')}</span>
-        </DockButton>
+        {!playing && (
+          <>
+            <DockButton label={t('jumpTitle')} onClick={() => openSheet('jump')}>
+              <span className="text-xs font-semibold">{t('year')}</span>
+            </DockButton>
+            <DockButton
+              label={t('compareTitle')}
+              pressed={comparing}
+              onClick={() => {
+                const s = useTimelineStore.getState()
+                s.select(null)
+                setCompareYear(comparing ? null : Math.floor(xToYear(s.viewportWidth / 2, s.ppy, s.panX)))
+              }}
+            >
+              <span className="text-xs font-semibold">{t('compare')}</span>
+            </DockButton>
+          </>
+        )}
       </div>
     </nav>
   )

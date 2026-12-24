@@ -5,6 +5,7 @@
 import { get, set } from 'idb-keyval'
 import { parseEnvelope, SCHEMA_VERSION, type Envelope } from './schema'
 import { useTimelineStore } from '../store/timelineStore'
+import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
 import { withUndo } from '../store/undo'
 import { t } from '../i18n'
@@ -20,7 +21,8 @@ const PENDING_KEY = 'cohistory:pending'
 const SAVE_DELAY_MS = 500
 
 export function snapshot(): Envelope {
-  const s = useTimelineStore.getState()
+  // While a game runs, the view to keep is the one from before it.
+  const s = { ...useTimelineStore.getState(), ...usePlayStore.getState().before }
   return {
     schemaVersion: SCHEMA_VERSION,
     doc: s.doc,

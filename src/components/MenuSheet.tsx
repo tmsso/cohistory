@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { Sheet } from './Sheet'
+import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
 import { useTimelineStore } from '../store/timelineStore'
 import { withUndo } from '../store/undo'
@@ -17,6 +18,7 @@ export function MenuSheet() {
 
   return (
     <Sheet title={t('menu')} onClose={close}>
+      <MenuItem label={t('play')} hint={t('playHint')} onClick={() => usePlayStore.getState().enter()} />
       <MenuItem label={t('importLane')} hint={t('importLaneHint')} onClick={() => useUiStore.getState().openSheet('import')} />
       <Language />
       <TextSize />
