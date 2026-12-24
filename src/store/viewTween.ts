@@ -3,7 +3,7 @@
 // (drag, pinch, wheel) must call cancelTween() first.
 
 import { useTimelineStore } from './timelineStore'
-import { BASE_YEAR, clampZoom, fitView, xToYear, yearToX } from '../lib/scale'
+import { BASE_YEAR, clampZoom, fitView, xToYear, yearToX, zoomToShow } from '../lib/scale'
 import { eventEndYear, eventStartYear } from '../lib/time'
 import type { TimelineEvent } from '../types/timeline'
 
@@ -71,15 +71,19 @@ export function jumpToYear(year: number): void {
   animateView({ ppy, panX: (year + 0.5 - BASE_YEAR) * ppy - s.viewportWidth / 2 }, 280)
 }
 
-/** Select an event and bring it on screen, panning only if it is out of view. */
-export function revealEvent(e: TimelineEvent): void {
+/**
+ * Select an event and bring it on screen, panning only if it is out of view.
+ * `zoomIn` also goes close enough for it to stay visible once it is deselected.
+ */
+export function revealEvent(e: TimelineEvent, { zoomIn = false } = {}): void {
   const s = useTimelineStore.getState()
   s.select(e.id)
   const x0 = yearToX(eventStartYear(e), s.ppy, s.panX)
   const x1 = yearToX(eventEndYear(e), s.ppy, s.panX)
-  if (x1 < 24 || x0 > s.viewportWidth - 24) {
+  const ppy = zoomIn ? Math.max(s.ppy, zoomToShow(e.importance)) : s.ppy
+  if (x1 < 24 || x0 > s.viewportWidth - 24 || ppy > s.ppy) {
     s.markTouched()
     const mid = (eventStartYear(e) + eventEndYear(e)) / 2
-    animateView({ ppy: s.ppy, panX: (mid - BASE_YEAR) * s.ppy - s.viewportWidth / 2 }, 280)
+    animateView({ ppy, panX: (mid - BASE_YEAR) * ppy - s.viewportWidth / 2 }, 280)
   }
 }

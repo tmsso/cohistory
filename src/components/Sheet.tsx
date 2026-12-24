@@ -8,10 +8,13 @@ import { t } from '../i18n'
 export function Sheet({
   title,
   onClose,
+  keepOpen,
   children,
 }: {
   title: string
   onClose: () => void
+  /** for forms: a stray tap beside the sheet must not throw away what was typed */
+  keepOpen?: boolean
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -26,7 +29,7 @@ export function Sheet({
       ref={ref}
       aria-label={title}
       onClose={onClose}
-      onClick={(e) => e.target === ref.current && ref.current?.close()}
+      onClick={(e) => !keepOpen && e.target === ref.current && ref.current?.close()}
       className="mx-auto mb-0 mt-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-line2 bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/55"
     >
       <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">

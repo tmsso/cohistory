@@ -11,13 +11,15 @@ export interface Toast {
   action?: { label: string; run: () => void }
 }
 
-export type Sheet = 'menu' | 'jump' | 'lane' | 'import'
+export type Sheet = 'menu' | 'jump' | 'lane' | 'import' | 'event'
 
 interface UiState {
   toast: Toast | null
   sheet: Sheet | null
   /** the lane the 'lane' sheet is about */
   sheetLaneId: string | null
+  /** the event the 'event' sheet is about */
+  sheetEventId: string | null
   /** lane whose title is being typed in place, right after it was added */
   editingLaneId: string | null
   /** the year being compared across lanes, or null when that mode is off */
@@ -36,6 +38,7 @@ interface UiState {
   dismissToast: (id?: number) => void
   openSheet: (sheet: Sheet) => void
   openLaneSheet: (laneId: string) => void
+  openEventSheet: (eventId: string) => void
   editLaneTitle: (laneId: string | null) => void
   setCompareYear: (year: number | null) => void
   setCoveredHeight: (px: number) => void
@@ -50,6 +53,7 @@ export const useUiStore = create<UiState>((set) => ({
   toast: null,
   sheet: null,
   sheetLaneId: null,
+  sheetEventId: null,
   editingLaneId: null,
   compareYear: null,
   revealLaneId: null,
@@ -63,6 +67,7 @@ export const useUiStore = create<UiState>((set) => ({
     set((s) => (s.toast && (id === undefined || s.toast.id === id) ? { toast: null } : s)),
   openSheet: (sheet) => set({ sheet }),
   openLaneSheet: (sheetLaneId) => set({ sheet: 'lane', sheetLaneId }),
+  openEventSheet: (sheetEventId) => set({ sheet: 'event', sheetEventId }),
   editLaneTitle: (editingLaneId) => set({ editingLaneId }),
   setCompareYear: (compareYear) => set({ compareYear }),
   setCoveredHeight: (coveredHeight) => set({ coveredHeight }),

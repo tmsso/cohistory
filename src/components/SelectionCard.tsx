@@ -1,4 +1,5 @@
 import { useTimelineStore } from '../store/timelineStore'
+import { useUiStore } from '../store/uiStore'
 import { formatHDate } from '../lib/time'
 import { AnnotationEditor } from './AnnotationEditor'
 import { usePresence } from '../lib/usePresence'
@@ -60,7 +61,10 @@ export function SelectionCard() {
             </p>
           )}
           <AnnotationEditor key={ev.id} eventId={ev.id} />
-          <div className="-mb-2 -ml-2 flex text-xs">
+          <div className="-mb-2 -ml-2 flex flex-wrap text-xs">
+            <button type="button" onClick={() => useUiStore.getState().openEventSheet(ev.id)} className={`${link} min-w-11 justify-center`}>
+              {t('edit')}
+            </button>
             <a className={link} href={ev.sourceRef ? sourceUrl(ev.sourceRef) : wikipediaSearchUrl(ev.title)} target="_blank" rel="noreferrer">
               {ev.sourceRef && !ev.sourceRef.article ? 'Wikidata' : t('learnMore')} <span aria-hidden>↗</span>
             </a>

@@ -81,11 +81,18 @@ function parseDate(v: unknown, what: string): HDate {
 
 /** Like an event's provenance: optional, so dropped rather than rejected. */
 function parseLaneSource(v: unknown): { source?: LaneSource } {
-  const { source, id, from, to, pages, more, part } = (v ?? {}) as Obj
+  const { source, id, from, to, pages, more, part, skip } = (v ?? {}) as Obj
   const whole = (n: unknown): n is number => Number.isInteger(n)
   if (source !== 'wikidata' || typeof id !== 'string' || !/^Q\d+$/.test(id)) return {}
   if (!whole(from) || !whole(to) || !whole(pages) || pages < 1) return {}
-  return { source: { source, id, from, to, pages, more: more === true, ...(part === true && { part }) } }
+  const skipped = Array.isArray(skip) ? skip.filter((q): q is string => typeof q === 'string' && /^Q\d+$/.test(q)) : []
+  return {
+    source: {
+      source, id, from, to, pages, more: more === true,
+      ...(part === true && { part }),
+      ...(skipped.length > 0 && { skip: skipped }),
+    },
+  }
 }
 
 function parseLane(v: unknown): Lane {
@@ -122,6 +129,7 @@ function parseEvent(v: unknown): TimelineEvent {
     importance: Math.min(100, Math.max(0, num(o.importance, `the importance of ${what}`))),
     ...(o.description !== undefined && { description: parseText(o.description, `the description of ${what}`) }),
     ...parseSourceRef(o.sourceRef),
+    ...(o.edited === true && { edited: true as const }),
     ...((o.subject === 'person' || o.subject === 'work') && { subject: o.subject as Subject }),
     // an unknown category (e.g. from a hand-edited file) falls back to inference
     ...(CATEGORIES.includes(o.category as Category) ? { category: o.category as Category } : {}),

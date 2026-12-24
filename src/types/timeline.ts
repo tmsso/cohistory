@@ -33,6 +33,8 @@ export interface LaneSource {
   more: boolean
   /** Holds events split off from the lane that is kept up to date with this source. */
   part?: true
+  /** items the user deleted or moved away; an update does not bring them back */
+  skip?: string[]
 }
 
 export interface Lane {
@@ -65,6 +67,8 @@ interface EventBase {
   description?: Localized
   /** Where an imported event came from; also how a re-import recognises it. */
   sourceRef?: SourceRef
+  /** Changed by hand since it was imported: an update from the source leaves it alone. */
+  edited?: true
   /**
    * What the bar or dot stands for, when it is not simply something that happened:
    * a person's lifetime or a work (book, painting, opera). It decides the glyph, and
