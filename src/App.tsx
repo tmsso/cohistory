@@ -13,6 +13,7 @@ import { LaneSheet } from './components/LaneSheet'
 import { Dock } from './components/Dock'
 import { FloatingStack } from './components/FloatingStack'
 import { Onboarding } from './components/Onboarding'
+import { FullScreenNotice, NoticeButton } from './components/FullScreenNotice'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 
 export default function App() {
@@ -24,10 +25,22 @@ export default function App() {
   const sheetLaneId = useUiStore((s) => s.sheetLaneId)
   const playing = usePlayStore((s) => s.before !== null)
   const openSheet = useUiStore((s) => s.openSheet)
+  const otherTab = useUiStore((s) => s.otherTab)
 
   useEffect(() => {
     void boot()
   }, [])
+
+  if (otherTab) {
+    return (
+      <FullScreenNotice title={t('otherTabTitle')} text={t('otherTabText')}>
+        {/* Loading again makes this the newest tab, with the other one's edits. */}
+        <NoticeButton primary onClick={() => location.reload()}>
+          {t('continueHere')}
+        </NoticeButton>
+      </FullScreenNotice>
+    )
+  }
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-ink">

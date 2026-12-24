@@ -2,8 +2,9 @@
 // idb-keyval is a ~600-byte promise wrapper around IndexedDB; localStorage would
 // block the main thread on every save and caps out at about 5 MB.
 
-import { get, set } from 'idb-keyval'
+import { del, get, set } from 'idb-keyval'
 import { parseEnvelope, SCHEMA_VERSION, type Envelope } from './schema'
+import { claimTimeline } from './tabs'
 import { useTimelineStore } from '../store/timelineStore'
 import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
@@ -19,6 +20,8 @@ const REJECTED_KEY = 'cohistory:doc:rejected'
  */
 const PENDING_KEY = 'cohistory:pending'
 const SAVE_DELAY_MS = 500
+/** Set once the browser has been asked not to evict the timeline. */
+const PERSIST_KEY = 'cohistory:persist-asked'
 
 export function snapshot(): Envelope {
   // While a game runs, the view to keep is the one from before it.
@@ -38,10 +41,14 @@ export function snapshot(): Envelope {
 
 let timer: number | undefined
 let saveWarned = false
+/** false once another tab has taken over: from then on this one must not write */
+let owner = true
+let autosaving = false
 
 async function save(): Promise<void> {
   clearTimeout(timer)
   timer = undefined
+  if (!owner) return
   try {
     await set(DOC_KEY, snapshot())
     localStorage.removeItem(PENDING_KEY)
@@ -51,7 +58,22 @@ async function save(): Promise<void> {
   }
 }
 
+/**
+ * Browsers may delete a site's data when space runs low, unless asked not to. Asked
+ * once, after the first real edit: Firefox shows a question, which needs a reason.
+ */
+function keepStorage(): void {
+  try {
+    if (localStorage.getItem(PERSIST_KEY)) return
+    localStorage.setItem(PERSIST_KEY, '1')
+    void navigator.storage?.persist?.().catch(() => undefined)
+  } catch {
+    // storage blocked: the save itself reports that
+  }
+}
+
 function startAutosave(): void {
+  autosaving = true
   useTimelineStore.subscribe((s, prev) => {
     if (
       s.doc === prev.doc &&
@@ -63,12 +85,13 @@ function startAutosave(): void {
     ) {
       return
     }
+    if (s.doc !== prev.doc || s.annotations !== prev.annotations) keepStorage()
     clearTimeout(timer)
     timer = window.setTimeout(save, SAVE_DELAY_MS)
   })
   // Phones kill background tabs without warning: write pending edits on hide.
   const flush = () => {
-    if (timer === undefined) return
+    if (timer === undefined || !owner) return
     try {
       localStorage.setItem(PENDING_KEY, JSON.stringify(snapshot()))
     } catch {
@@ -101,6 +124,15 @@ let booted = false
 export async function boot(): Promise<void> {
   if (booted) return // StrictMode runs effects twice in development
   booted = true
+  const lost = () => {
+    owner = false
+    useUiStore.setState({ otherTab: true })
+  }
+  await claimTimeline(async () => {
+    useUiStore.setState({ otherTab: true })
+    if (autosaving) await save() // before that, the store still holds the demo
+    lost()
+  }, lost).catch(() => undefined) // locks blocked: carry on as the only tab
   try {
     const raw = readPending() ?? (await get<unknown>(DOC_KEY))
     if (raw !== undefined) {
@@ -119,8 +151,21 @@ export async function boot(): Promise<void> {
   startAutosave()
 }
 
-export function exportFile(): void {
-  const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' })
+/** What is on screen, or after a crash that damaged it, what was last saved. */
+async function exportable(): Promise<unknown> {
+  if (useTimelineStore.getState().hydrated) {
+    try {
+      const now = snapshot()
+      if (parseEnvelope(now).ok) return now
+    } catch {
+      // fall through to the saved copy
+    }
+  }
+  return readPending() ?? (await get<unknown>(DOC_KEY)) ?? snapshot()
+}
+
+export async function exportFile(): Promise<void> {
+  const blob = new Blob([JSON.stringify(await exportable(), null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -128,6 +173,19 @@ export function exportFile(): void {
   a.click()
   // Safari needs the URL to outlive the click handler.
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/** Put the saved timeline aside and reload with the demo. */
+export async function startOverAfterCrash(): Promise<void> {
+  owner = false // nothing may write the crashing state back
+  try {
+    const raw = readPending() ?? (await get<unknown>(DOC_KEY))
+    if (raw !== undefined) await set(REJECTED_KEY, raw)
+    await del(DOC_KEY)
+    localStorage.removeItem(PENDING_KEY)
+  } finally {
+    location.reload()
+  }
 }
 
 /** Replace the timeline from a file. On any failure the current one is untouched. */
