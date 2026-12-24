@@ -87,7 +87,7 @@ test.describe('with motion on', () => {
     await open(page)
     await removeLane(page, 'France')
     await page.waitForTimeout(350)
-    await tapEvent(page, 'ev_in_sikh') // a tap at computed geometry must hit
-    await expect(page.getByTestId('selection-card')).toContainText('Second Anglo-Sikh War')
+    await tapEvent(page, 'ev_de_frankfurt') // a tap at computed geometry must hit
+    await expect(page.getByTestId('selection-card')).toContainText('Frankfurt Parliament')
   })
 })

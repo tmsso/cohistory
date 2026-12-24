@@ -33,6 +33,7 @@ export function drawTimeline(
   boxes: EventBox[],
   selectedId: string | null,
   hoveredId: string | null,
+  compareYear: number | null = null,
 ): void {
   const { width, height } = dims
   const threshold = visibilityThreshold(ppy)
@@ -60,7 +61,9 @@ export function drawTimeline(
   if (selectedBox) drawMarker(ctx, selectedBox, 'selected', 1)
 
   drawLabels(ctx, width, boxes, threshold, selectedId, hoveredId)
+  if (compareYear !== null) drawCursorLine(ctx, dims, ppy, panX, compareYear)
   drawAxis(ctx, dims, ppy, panX)
+  if (compareYear !== null) drawCursorHandle(ctx, ppy, panX, compareYear)
 }
 
 function drawLaneBands(ctx: CanvasRenderingContext2D, width: number, rows: LaneRow[]): void {
@@ -68,6 +71,39 @@ function drawLaneBands(ctx: CanvasRenderingContext2D, width: number, rows: LaneR
     ctx.fillStyle = r.index % 2 === 1 ? palette.bandB : palette.bandA
     ctx.fillRect(0, r.top, width, r.height)
   }
+}
+
+/** The compared year: its full width tinted, with a line down the middle. */
+function drawCursorLine(ctx: CanvasRenderingContext2D, dims: DrawDims, ppy: number, panX: number, year: number): void {
+  const x0 = yearToX(year, ppy, panX)
+  ctx.fillStyle = withAlpha(palette.accent, 0.09)
+  ctx.fillRect(x0, AXIS_HEIGHT, ppy, dims.height - AXIS_HEIGHT)
+  ctx.strokeStyle = palette.accent
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(x0 + ppy / 2, AXIS_HEIGHT)
+  ctx.lineTo(x0 + ppy / 2, dims.height)
+  ctx.stroke()
+}
+
+function drawCursorHandle(ctx: CanvasRenderingContext2D, ppy: number, panX: number, year: number): void {
+  const x = yearToX(year + 0.5, ppy, panX)
+  const text = formatYear(year)
+  ctx.font = font(700, 12)
+  const w = ctx.measureText(text).width + 22
+  ctx.fillStyle = palette.accent
+  ctx.beginPath()
+  ctx.roundRect(x - w / 2, 7, w, AXIS_HEIGHT - 14, 8)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.moveTo(x - 5, AXIS_HEIGHT - 7)
+  ctx.lineTo(x + 5, AXIS_HEIGHT - 7)
+  ctx.lineTo(x, AXIS_HEIGHT)
+  ctx.fill()
+  ctx.fillStyle = palette.surface
+  ctx.textAlign = 'center'
+  ctx.fillText(text, x, AXIS_HEIGHT / 2 + 0.5)
+  ctx.textAlign = 'left'
 }
 
 function niceStep(ppy: number, minPx: number): number {

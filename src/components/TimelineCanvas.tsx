@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
-import { computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
+import { useUiStore } from '../store/uiStore'
+import { AXIS_HEIGHT, computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
 import { cancelTween, zoomAround } from '../store/viewTween'
 import { drawTimeline } from '../render/draw'
-import { BASE_YEAR, clampPpy, xToYear } from '../lib/scale'
+import { BASE_YEAR, clampPpy, xToYear, yearToX } from '../lib/scale'
 
 const DRAG_THRESHOLD = 4
 const DOUBLE_TAP_MS = 280
+/** How close to the year cursor a press must be to grab it. */
+const CURSOR_GRAB = 22
 
 const store = useTimelineStore
 
@@ -17,6 +20,8 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const dragRef = useRef<{ startX: number; startPan: number; moved: boolean } | null>(null)
   const pinchRef = useRef<{ startDist: number; startPpy: number; anchorYear: number } | null>(null)
+  /** true while the compare-year cursor is being dragged */
+  const scrubbing = useRef(false)
   const lastTap = useRef<{ t: number; x: number; y: number }>({ t: 0, x: 0, y: 0 })
 
   const doc = store((s) => s.doc)
@@ -24,6 +29,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const panX = store((s) => s.panX)
   const selectedId = store((s) => s.selectedId)
   const hoveredId = store((s) => s.hoveredId)
+  const compareYear = useUiStore((s) => s.compareYear)
 
   // Pointer handlers and draw() read the newest rows without being re-created.
   const rowsRef = useRef(rows)
@@ -37,7 +43,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
     const s = store.getState()
     const rows = rowsRef.current
     const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
-    drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId)
+    drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId, useUiStore.getState().compareYear)
   }, [])
 
   // Size to parent in device pixels; the store auto-fits until the user takes control.
@@ -66,7 +72,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, rows, selectedId, hoveredId, draw])
+  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {
@@ -107,11 +113,31 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
     return { x: clientX - (r?.left ?? 0), y: clientY - (r?.top ?? 0) }
   }
 
+  /** Put the compare cursor on the year under a canvas x position. */
+  const scrubTo = (x: number) => {
+    const s = store.getState()
+    const year = Math.floor(xToYear(x, s.ppy, s.panX))
+    if (useUiStore.getState().compareYear !== year) useUiStore.getState().setCompareYear(year)
+  }
+
   const onPointerDown = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
     canvasRef.current?.setPointerCapture(e.pointerId)
     cancelTween()
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const n = pointers.current.size
+    const { compareYear } = useUiStore.getState()
+    if (n === 1 && compareYear !== null) {
+      const p = toCanvas(e.clientX, e.clientY)
+      const s = store.getState()
+      const cursorX = yearToX(compareYear + 0.5, s.ppy, s.panX)
+      if (p.y <= AXIS_HEIGHT || Math.abs(p.x - cursorX) <= CURSOR_GRAB) {
+        scrubbing.current = true
+        s.select(null)
+        scrubTo(p.x)
+        return
+      }
+    }
+    scrubbing.current = false // a second finger turns a scrub into a pinch
     if (n === 1) {
       dragRef.current = { startX: e.clientX, startPan: store.getState().panX, moved: false }
     } else if (n === 2) {
@@ -132,6 +158,11 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     }
     const n = pointers.current.size
+
+    if (scrubbing.current) {
+      scrubTo(toCanvas(e.clientX, 0).x)
+      return
+    }
 
     if (n >= 2 && pinchRef.current) {
       const [a, b] = [...pointers.current.values()]
@@ -172,6 +203,10 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       pointers.current.delete(e.pointerId)
       canvasRef.current?.releasePointerCapture(e.pointerId)
       const remaining = pointers.current.size
+      if (scrubbing.current) {
+        scrubbing.current = false
+        return
+      }
 
       if (pinchRef.current && remaining < 2) {
         pinchRef.current = null
@@ -195,6 +230,11 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
         }
         lastTap.current = { t: now, x: p.x, y: p.y }
         const s = store.getState()
+        if (useUiStore.getState().compareYear !== null) {
+          s.select(null)
+          scrubTo(p.x)
+          return
+        }
         const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
         const hit = hitTest(boxes, p.x, p.y)
         s.select(hit ? hit.event.id : null)

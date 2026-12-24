@@ -18,6 +18,10 @@ interface UiState {
   sheetLaneId: string | null
   /** lane whose title is being typed in place, right after it was added */
   editingLaneId: string | null
+  /** the year being compared across lanes, or null when that mode is off */
+  compareYear: number | null
+  /** height of the cards floating over the timeline */
+  coveredHeight: number
   /** bumped to show the first-run tips again */
   tipsReplay: number
   showToast: (text: string, opts?: Partial<Omit<Toast, 'id' | 'text'>>) => void
@@ -25,6 +29,8 @@ interface UiState {
   openSheet: (sheet: Sheet) => void
   openLaneSheet: (laneId: string) => void
   editLaneTitle: (laneId: string | null) => void
+  setCompareYear: (year: number | null) => void
+  setCoveredHeight: (px: number) => void
   closeSheet: () => void
   replayTips: () => void
 }
@@ -36,6 +42,8 @@ export const useUiStore = create<UiState>((set) => ({
   sheet: null,
   sheetLaneId: null,
   editingLaneId: null,
+  compareYear: null,
+  coveredHeight: 0,
   tipsReplay: 0,
   showToast: (text, opts) => set({ toast: { tone: 'info', ...opts, id: nextToastId++, text } }),
   // Passing an id makes a stale timer harmless once a newer toast is showing.
@@ -44,6 +52,8 @@ export const useUiStore = create<UiState>((set) => ({
   openSheet: (sheet) => set({ sheet }),
   openLaneSheet: (sheetLaneId) => set({ sheet: 'lane', sheetLaneId }),
   editLaneTitle: (editingLaneId) => set({ editingLaneId }),
+  setCompareYear: (compareYear) => set({ compareYear }),
+  setCoveredHeight: (coveredHeight) => set({ coveredHeight }),
   closeSheet: () => set({ sheet: null }),
   replayTips: () => set((s) => ({ tipsReplay: s.tipsReplay + 1 })),
 }))

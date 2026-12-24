@@ -58,6 +58,9 @@ export function Onboarding() {
       <div className="absolute left-2 top-14" style={{ width: layout.headerWidth + 36 }}>
         <Cue icon="⠿" text={t('tipReorder')} />
       </div>
+      <div className="absolute bottom-3 right-3 max-w-64">
+        <Cue icon="┆" text={t('tipCompare')} />
+      </div>
     </div>
   )
 }

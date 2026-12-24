@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
 import { useUiStore } from '../store/uiStore'
-import { AXIS_HEIGHT } from '../render/geometry'
+import { reducedMotion } from '../store/viewTween'
+import { AXIS_HEIGHT, computeEventBoxes } from '../render/geometry'
 import { useLaneRows } from '../render/useLaneRows'
 import { LaneHeaders } from './LaneHeaders'
 import { TimelineCanvas } from './TimelineCanvas'
@@ -9,9 +10,7 @@ import { TimelineCanvas } from './TimelineCanvas'
 /** Sticky lane headers + horizontally-pannable canvas content (DESIGN.md §5). */
 export function TimelineView() {
   const setViewportHeight = useTimelineStore((s) => s.setViewportHeight)
-  const hasSelection = useTimelineStore((s) => s.selectedId !== null)
-  const hasToast = useUiStore((s) => s.toast !== null)
-  const covered = hasSelection || hasToast
+  const coveredHeight = useUiStore((s) => s.coveredHeight)
   const outerRef = useRef<HTMLDivElement>(null)
 
   // Measure the view area; lane rows stretch to fill it (scrolls if they can't).
@@ -24,13 +23,35 @@ export function TimelineView() {
   }, [setViewportHeight])
 
   const rows = useLaneRows()
+  // Keep the selected event out from under its own card (and on screen when it
+  // was picked from the compare panel rather than tapped).
+  const selectedId = useTimelineStore((s) => s.selectedId)
+  const rowsRef = useRef(rows)
+  useLayoutEffect(() => {
+    rowsRef.current = rows
+  }, [rows])
+  useEffect(() => {
+    const el = outerRef.current
+    if (!el || !selectedId) return
+    const s = useTimelineStore.getState()
+    const box = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX).find((b) => b.event.id === selectedId)
+    if (!box) return
+    const visibleTop = el.scrollTop
+    const visibleBottom = el.scrollTop + el.clientHeight - coveredHeight - 24
+    const delta =
+      box.y + box.h + 12 > visibleBottom
+        ? box.y + box.h + 12 - visibleBottom
+        : Math.min(0, box.y - 12 - visibleTop)
+    if (delta) el.scrollBy({ top: delta, behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }, [selectedId, coveredHeight])
+
   const last = rows.at(-1)
   const contentHeight = last ? last.top + last.height : AXIS_HEIGHT
 
   return (
     <div ref={outerRef} className="h-full overflow-y-auto">
       {/* Room to scroll the last lanes clear of a card or toast floating over them. */}
-      <div className="flex w-full items-start" style={{ paddingBottom: covered ? 190 : 0 }}>
+      <div className="flex w-full items-start" style={{ paddingBottom: coveredHeight > 0 ? coveredHeight + 24 : 0 }}>
         <LaneHeaders rows={rows} />
         <div
           className="relative min-w-0 flex-1 overflow-hidden bg-surface"

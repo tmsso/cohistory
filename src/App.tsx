@@ -4,12 +4,11 @@ import { useUiStore } from './store/uiStore'
 import { boot } from './lib/persistence'
 import { t } from './i18n'
 import { TimelineView } from './components/TimelineView'
-import { SelectionCard } from './components/SelectionCard'
 import { MenuSheet } from './components/MenuSheet'
 import { JumpSheet } from './components/JumpSheet'
 import { LaneSheet } from './components/LaneSheet'
 import { Dock } from './components/Dock'
-import { Toast } from './components/Toast'
+import { FloatingStack } from './components/FloatingStack'
 import { Onboarding } from './components/Onboarding'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 
@@ -45,11 +44,7 @@ export default function App() {
             would otherwise overwrite the saved one. */}
         {hydrated ? <TimelineView /> : <LoadingSkeleton />}
         {hydrated && <Onboarding />}
-        {/* Everything that floats above the dock shares one stack, so nothing overlaps. */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex flex-col gap-2">
-          <Toast />
-          <SelectionCard />
-        </div>
+        <FloatingStack />
       </main>
 
       <Dock />
