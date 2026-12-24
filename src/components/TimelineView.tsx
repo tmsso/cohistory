@@ -45,6 +45,21 @@ export function TimelineView() {
     if (delta) el.scrollBy({ top: delta, behavior: reducedMotion() ? 'auto' : 'smooth' })
   }, [selectedId, coveredHeight])
 
+  // Bring a freshly imported lane into view, following it while rows animate.
+  const revealLaneId = useUiStore((s) => s.revealLaneId)
+  useEffect(() => {
+    const row = rows.find((r) => r.lane.id === revealLaneId)
+    const el = outerRef.current
+    if (!row || !el) return
+    const bottom = row.top + row.height + coveredHeight + 24 - el.clientHeight
+    el.scrollTop = Math.min(row.top - AXIS_HEIGHT, Math.max(el.scrollTop, bottom))
+  }, [revealLaneId, rows, coveredHeight])
+  useEffect(() => {
+    if (!revealLaneId) return
+    const timer = setTimeout(() => useUiStore.getState().revealLane(null), 700)
+    return () => clearTimeout(timer)
+  }, [revealLaneId])
+
   const last = rows.at(-1)
   const contentHeight = last ? last.top + last.height : AXIS_HEIGHT
 

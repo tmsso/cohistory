@@ -6,6 +6,7 @@ import { boot } from './lib/persistence'
 import { t } from './i18n'
 import { TimelineView } from './components/TimelineView'
 import { MenuSheet } from './components/MenuSheet'
+import { ImportSheet } from './components/ImportSheet'
 import { JumpSheet } from './components/JumpSheet'
 import { LaneSheet } from './components/LaneSheet'
 import { Dock } from './components/Dock'
@@ -53,6 +54,7 @@ export default function App() {
       <Dock />
       {sheet === 'menu' && <MenuSheet />}
       {sheet === 'jump' && <JumpSheet />}
+      {sheet === 'import' && <ImportSheet />}
       {sheet === 'lane' && sheetLaneId && <LaneSheet laneId={sheetLaneId} />}
     </div>
   )

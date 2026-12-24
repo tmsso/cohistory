@@ -57,11 +57,13 @@ export function splitLane(
 ): Timeline {
   const source = doc.lanes.find((l) => l.id === laneId)
   if (!source || eventIds.size === 0) return doc
-  const id = newId('lane')
+  // The part split off is the user's own selection, not "everything from Wikidata".
+  const part = { ...source, id: newId('lane'), title }
+  delete part.source
   return {
     ...doc,
-    lanes: insertAfter(doc, source, { ...source, id, title }),
-    events: doc.events.map((e) => (eventIds.has(e.id) ? { ...e, laneId: id } : e)),
+    lanes: insertAfter(doc, source, part),
+    events: doc.events.map((e) => (eventIds.has(e.id) ? { ...e, laneId: part.id } : e)),
   }
 }
 

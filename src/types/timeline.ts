@@ -22,12 +22,25 @@ export interface HDate {
 export type LaneKind = 'region' | 'theme' | 'event'
 
 /** A horizontal track. `parentId` supports vertical drill-down (Phase 4). */
+export interface LaneSource {
+  source: 'wikidata'
+  /** Wikidata item id of the place or topic */
+  id: string
+  from: number
+  to: number
+  /** result pages fetched so far, and whether there are more */
+  pages: number
+  more: boolean
+}
+
 export interface Lane {
   id: string
   kind: LaneKind
   title: string
   order: number
   parentId: string | null
+  /** Set on a lane filled from a source, so it can be updated later. */
+  source?: LaneSource
 }
 
 export interface SourceRef {

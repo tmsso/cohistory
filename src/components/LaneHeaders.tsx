@@ -205,7 +205,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                   onClick={(e) => e.detail === 0 && openLaneSheet(lane.id)}
                   className="min-w-0 flex-1 text-left text-[0.8125rem] font-semibold leading-[1.15] text-ink"
                 >
-                  <span data-testid="lane-title" className="line-clamp-2">
+                  <span data-testid="lane-title" className="line-clamp-2 hyphens-auto wrap-anywhere">
                     {row.own ? t('ownEvents') : lane.title}
                   </span>
                 </button>
@@ -299,6 +299,13 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
         className="flex h-11 w-full items-center gap-1.5 border-b border-line px-3 text-[0.75rem] font-medium text-ink-muted transition-colors hover:bg-line/40 hover:text-ink"
       >
         <span className="text-base leading-none">+</span> {t('addLane')}
+      </button>
+      <button
+        type="button"
+        onClick={() => useUiStore.getState().openSheet('import')}
+        className="flex h-11 w-full items-center gap-1.5 whitespace-nowrap border-b border-line px-3 text-[0.75rem] font-medium text-ink-muted transition-colors hover:bg-line/40 hover:text-ink"
+      >
+        <span aria-hidden className="text-base leading-none">⌕</span> {t('importLaneShort')}
       </button>
     </div>
   )

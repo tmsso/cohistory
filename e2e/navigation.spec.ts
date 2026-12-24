@@ -8,7 +8,7 @@ const centerYear = async (page: Page) => {
 async function jump(page: Page, year: string, bce = false) {
   await page.getByRole('button', { name: 'Jump to a year' }).click()
   await page.getByLabel('Year', { exact: true }).fill(year)
-  if (bce) await page.getByRole('button', { name: 'BCE', exact: true }).click()
+  if (bce) await page.getByRole('button', { name: 'Year: BCE' }).click()
   await page.getByRole('button', { name: 'Go' }).click()
 }
 

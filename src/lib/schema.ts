@@ -3,7 +3,7 @@
 // known fields only: the rest of the app can then trust its invariants
 // (unique ids, valid lane references, no parent cycles, ordered dates).
 
-import type { HDate, Lane, LaneKind, Precision, SourceRef, Timeline, TimelineEvent } from '../types/timeline'
+import type { HDate, Lane, LaneKind, LaneSource, Precision, SourceRef, Timeline, TimelineEvent } from '../types/timeline'
 import { CATEGORIES, type Category } from '../categories'
 import { EMOJI, MAX_NOTE, type Annotation } from '../types/annotations'
 import { LOCALES, type Locale, type Localized } from '../i18n/locale'
@@ -79,6 +79,15 @@ function parseDate(v: unknown, what: string): HDate {
   return d
 }
 
+/** Like an event's provenance: optional, so dropped rather than rejected. */
+function parseLaneSource(v: unknown): { source?: LaneSource } {
+  const { source, id, from, to, pages, more } = (v ?? {}) as Obj
+  const whole = (n: unknown): n is number => Number.isInteger(n)
+  if (source !== 'wikidata' || typeof id !== 'string' || !/^Q\d+$/.test(id)) return {}
+  if (!whole(from) || !whole(to) || !whole(pages) || pages < 1) return {}
+  return { source: { source, id, from, to, pages, more: more === true } }
+}
+
 function parseLane(v: unknown): Lane {
   const o = obj(v, 'a lane')
   const id = str(o.id, 'a lane id')
@@ -88,6 +97,7 @@ function parseLane(v: unknown): Lane {
     title: str(o.title, `the title of lane ${id}`),
     order: num(o.order, `the order of lane ${id}`),
     parentId: o.parentId == null ? null : str(o.parentId, `the parent of lane ${id}`),
+    ...parseLaneSource(o.source),
   }
 }
 

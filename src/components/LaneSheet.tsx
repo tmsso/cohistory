@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Sheet } from './Sheet'
 import { useUiStore } from '../store/uiStore'
 import { useTimelineStore } from '../store/timelineStore'
+import { loadMore } from '../store/importActions'
 import { withUndo } from '../store/undo'
 import { canMerge, duplicateLane, mergeLanes, removeLane, splitLane, subtreeEvents } from '../lib/laneOps'
 import { childrenOf } from '../lib/lanes'
@@ -88,6 +89,16 @@ function Actions({
           close()
         }}
       />
+      {lane.source?.more && (
+        <Item
+          label={t('loadMore')}
+          hint="Wikidata"
+          onClick={() => {
+            close()
+            void loadMore(lane.id)
+          }}
+        />
+      )}
       <Item label={t('splitAction')} disabled={!hasEvents} onClick={() => setMode('split')} />
       <Item label={t('mergeAction')} disabled={!hasMergeTarget} onClick={() => setMode('merge')} />
       <Item
