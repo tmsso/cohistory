@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test'
 const PORT = 4188
 
 // Runs against a real production-style build (mode "e2e" only adds the
-// window.__cohistory test hook). At most two workers: the dev machine is memory-tight.
+// window.__cohistory test hook). Few workers: the dev machine is memory-tight.
 export default defineConfig({
   testDir: 'e2e',
   workers: 2,
@@ -17,7 +17,8 @@ export default defineConfig({
     locale: 'en-US',
     // The service worker would answer requests before page.route mocks see them.
     serviceWorkers: 'block',
-    trace: 'retain-on-failure',
+    // Recording costs a lot of CPU, so only CI (where you can't just rerun) does it.
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [
     { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true } },

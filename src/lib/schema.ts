@@ -1,0 +1,165 @@
+// The saved/exported file format and its guard. Everything read from disk or an
+// imported file passes through parseEnvelope, which rebuilds the document from
+// known fields only: the rest of the app can then trust its invariants
+// (unique ids, valid lane references, no parent cycles, ordered dates).
+
+import type { HDate, Lane, LaneKind, Precision, Timeline, TimelineEvent } from '../types/timeline'
+import { CATEGORIES, type Category } from '../categories'
+import { clampPpy } from './scale'
+import { toFractionalYear } from './time'
+
+export const SCHEMA_VERSION = 1
+
+export interface SavedView {
+  ppy: number
+  panX: number
+  expandedLaneIds: string[]
+  /** false while the view still auto-fits to the screen width */
+  userTouched: boolean
+}
+
+export interface Envelope {
+  schemaVersion: number
+  doc: Timeline
+  view: SavedView
+}
+
+export type ParseResult =
+  | { ok: true; value: Envelope }
+  | { ok: false; reason: 'newer' | 'invalid'; detail: string }
+
+class Invalid extends Error {}
+
+type Obj = Record<string, unknown>
+
+const LANE_KINDS: LaneKind[] = ['region', 'theme', 'event']
+const PRECISIONS: Precision[] = ['day', 'month', 'year', 'decade', 'century']
+const MAX_YEAR = 20_000
+
+function obj(v: unknown, what: string): Obj {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Invalid(`${what} is missing or malformed`)
+  return v as Obj
+}
+function arr(v: unknown, what: string): unknown[] {
+  if (!Array.isArray(v)) throw new Invalid(`${what} is not a list`)
+  return v
+}
+function str(v: unknown, what: string): string {
+  if (typeof v !== 'string' || v === '') throw new Invalid(`${what} is missing`)
+  return v
+}
+function num(v: unknown, what: string): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) throw new Invalid(`${what} is not a number`)
+  return v
+}
+function int(v: unknown, lo: number, hi: number, what: string): number {
+  const n = num(v, what)
+  if (!Number.isInteger(n) || n < lo || n > hi) throw new Invalid(`${what} is out of range`)
+  return n
+}
+
+function parseDate(v: unknown, what: string): HDate {
+  const o = obj(v, what)
+  const d: HDate = { year: int(o.year, -MAX_YEAR, MAX_YEAR, `${what} year`) }
+  if (o.month !== undefined) d.month = int(o.month, 1, 12, `${what} month`)
+  if (o.day !== undefined) d.day = int(o.day, 1, 31, `${what} day`)
+  if (o.circa === true) d.circa = true
+  if (PRECISIONS.includes(o.precision as Precision)) d.precision = o.precision as Precision
+  return d
+}
+
+function parseLane(v: unknown): Lane {
+  const o = obj(v, 'a lane')
+  const id = str(o.id, 'a lane id')
+  return {
+    id,
+    kind: LANE_KINDS.includes(o.kind as LaneKind) ? (o.kind as LaneKind) : 'region',
+    title: str(o.title, `the title of lane ${id}`),
+    order: num(o.order, `the order of lane ${id}`),
+    parentId: o.parentId == null ? null : str(o.parentId, `the parent of lane ${id}`),
+  }
+}
+
+function parseEvent(v: unknown): TimelineEvent {
+  const o = obj(v, 'an event')
+  const id = str(o.id, 'an event id')
+  const what = `event ${id}`
+  const base = {
+    id,
+    laneId: str(o.laneId, `the lane of ${what}`),
+    title: str(o.title, `the title of ${what}`),
+    importance: Math.min(100, Math.max(0, num(o.importance, `the importance of ${what}`))),
+    // an unknown category (e.g. from a hand-edited file) falls back to inference
+    ...(CATEGORIES.includes(o.category as Category) ? { category: o.category as Category } : {}),
+  }
+  if (o.kind === 'point') return { ...base, kind: 'point', date: parseDate(o.date, `the date of ${what}`) }
+  if (o.kind === 'span') {
+    const start = parseDate(o.start, `the start of ${what}`)
+    const end = parseDate(o.end, `the end of ${what}`)
+    if (toFractionalYear(end) < toFractionalYear(start)) throw new Invalid(`${what} ends before it starts`)
+    return { ...base, kind: 'span', start, end }
+  }
+  throw new Invalid(`${what} is neither a point nor a span`)
+}
+
+function assertUnique(ids: string[], what: string): void {
+  const seen = new Set<string>()
+  for (const id of ids) {
+    if (seen.has(id)) throw new Invalid(`two ${what} share the id ${id}`)
+    seen.add(id)
+  }
+}
+
+function parseDoc(v: unknown): Timeline {
+  const o = obj(v, 'the timeline')
+  const lanes = arr(o.lanes, 'the lane list').map(parseLane)
+  const events = arr(o.events, 'the event list').map(parseEvent)
+  assertUnique(lanes.map((l) => l.id), 'lanes')
+  assertUnique(events.map((e) => e.id), 'events')
+
+  const byId = new Map(lanes.map((l) => [l.id, l]))
+  for (const l of lanes) {
+    // Walk to the root; a cycle would make every tree walk in the app recurse forever.
+    const path = new Set([l.id])
+    for (let p = l.parentId; p !== null; ) {
+      if (path.has(p)) throw new Invalid(`lane ${l.id} is nested inside itself`)
+      path.add(p)
+      const parent = byId.get(p)
+      if (!parent) throw new Invalid(`lane ${l.id} has an unknown parent`)
+      p = parent.parentId
+    }
+  }
+  for (const e of events) {
+    if (!byId.has(e.laneId)) throw new Invalid(`event ${e.id} is on an unknown lane`)
+  }
+  return { id: str(o.id, 'the timeline id'), title: str(o.title, 'the timeline title'), lanes, events }
+}
+
+export function parseEnvelope(raw: unknown): ParseResult {
+  try {
+    const o = obj(raw, 'the file content')
+    const version = int(o.schemaVersion, 1, Number.MAX_SAFE_INTEGER, 'the schema version')
+    if (version > SCHEMA_VERSION) return { ok: false, reason: 'newer', detail: `schema ${version}` }
+    const doc = parseDoc(o.doc)
+    const view = obj(o.view, 'the saved view')
+    const laneIds = new Set(doc.lanes.map((l) => l.id))
+    return {
+      ok: true,
+      value: {
+        schemaVersion: SCHEMA_VERSION,
+        doc,
+        view: {
+          ppy: clampPpy(num(view.ppy, 'the zoom level')),
+          panX: num(view.panX, 'the pan position'),
+          expandedLaneIds: arr(view.expandedLaneIds, 'the expanded lanes').filter(
+            (id): id is string => typeof id === 'string' && laneIds.has(id),
+          ),
+          userTouched: view.userTouched === true,
+        },
+      },
+    }
+  } catch (e) {
+    if (e instanceof Invalid) return { ok: false, reason: 'invalid', detail: e.message }
+    throw e
+  }
+}
