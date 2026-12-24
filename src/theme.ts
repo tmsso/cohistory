@@ -40,15 +40,23 @@ export const categoryColors: Record<string, string> = {
 export const layout = {
   axisHeight: 40,
   laneHeight: 56,
-  headerWidth: 124,
+  /** CSS length, so the lane column grows with the text-size setting (124px at normal) */
+  headerWidth: '7.75rem',
 } as const
 
 export const FONT_FAMILY =
   '"Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif'
 
-/** Canvas font shorthand for a given weight/size. */
+/** The user's text-size setting; the DOM gets the same factor through rem units. */
+let textScale = 1
+export const setCanvasTextScale = (scale: number) => {
+  textScale = scale
+}
+export const canvasTextScale = () => textScale
+
+/** Canvas font shorthand for a given weight/size, at the user's text size. */
 export function font(weight: number, size: number): string {
-  return `${weight} ${size}px ${FONT_FAMILY}`
+  return `${weight} ${size * textScale}px ${FONT_FAMILY}`
 }
 
 // --- small color helpers (canvas accepts any CSS color string) ---

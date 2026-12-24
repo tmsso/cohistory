@@ -9,7 +9,7 @@ export function Toast() {
   const dismiss = useUiStore((s) => s.dismissToast)
 
   useEffect(() => {
-    if (!toast) return
+    if (!toast || toast.sticky) return
     const timer = setTimeout(() => dismiss(toast.id), DURATION_MS[toast.tone])
     return () => clearTimeout(timer)
   }, [toast, dismiss])

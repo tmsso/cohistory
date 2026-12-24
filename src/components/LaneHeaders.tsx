@@ -7,8 +7,8 @@ import { AXIS_HEIGHT, HEADER_WIDTH, type LaneRow } from '../render/geometry'
 
 const LONG_PRESS_MS = 220
 const CANCEL_MOVE = 10
-/** Width of the vertical group rail that expanded parents get. */
-const RAIL_W = 18
+/** Width of the vertical group rail that expanded parents get: a 44px touch target plus border. */
+const RAIL_W = 45
 
 interface DragState {
   id: string
@@ -157,6 +157,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
               key={row.own ? `${lane.id}:own` : lane.id}
               data-testid="lane-header"
               data-lane-id={lane.id}
+              data-depth={row.depth}
               style={{
                 top: localTop(i),
                 height: row.height,
@@ -175,7 +176,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                 data-handle
                 aria-hidden
                 className={`flex cursor-grab touch-none select-none items-center px-2 text-ink-faint active:cursor-grabbing ${
-                  row.own ? 'invisible' : ''
+                  row.depth > 0 ? 'w-2 overflow-hidden px-0 opacity-0' : ''
                 }`}
               >
                 ⠿
@@ -194,7 +195,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                     if (e.key === 'Escape') setEditing(null)
                   }}
-                  className="my-auto min-w-0 flex-1 rounded border border-line2 bg-surface px-1 py-0.5 text-[13px] text-ink outline-none"
+                  className="my-auto min-w-0 flex-1 rounded border border-line2 bg-surface px-1 py-0.5 text-[0.8125rem] text-ink outline-none"
                 />
               ) : (
                 <button
@@ -202,7 +203,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                   aria-label={t('laneOptionsFor', { title: lane.title })}
                   // keyboard activation only; taps are handled on pointer up
                   onClick={(e) => e.detail === 0 && openLaneSheet(lane.id)}
-                  className="min-w-0 flex-1 text-left text-[13px] font-semibold leading-[1.15] text-ink"
+                  className="min-w-0 flex-1 text-left text-[0.8125rem] font-semibold leading-[1.15] text-ink"
                 >
                   <span data-testid="lane-title" className="line-clamp-2">
                     {row.own ? t('ownEvents') : lane.title}
@@ -215,14 +216,14 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                   aria-label={`Expand ${lane.title}`}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => expandLane(lane.id)}
-                  className="flex shrink-0 items-center px-2 text-[12px] text-ink-muted transition-colors hover:text-ink"
+                  className="-ml-3 flex w-11 shrink-0 items-center justify-end pr-2.5 text-[0.75rem] text-ink-muted transition-colors hover:text-ink"
                 >
                   ▸
                 </button>
               ) : (
                 <span
                   aria-hidden
-                  className="pointer-events-none flex shrink-0 items-center px-2.5 text-sm leading-none text-ink-faint"
+                  className="pointer-events-none flex shrink-0 [[data-depth='1']_&]:hidden items-center px-2.5 text-sm leading-none text-ink-faint"
                 >
                   ⋮
                 </span>
@@ -249,23 +250,23 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
                 onClick={() => collapseLane(seg.parentId)}
                 className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-hidden pt-1.5 text-accent transition-colors hover:bg-line/40"
               >
-                <span className="text-[10px] leading-none">▾</span>
+                <span className="text-[0.625rem] leading-none">▾</span>
                 <span
-                  className="text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-muted"
+                  className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ink-muted"
                   style={{ writingMode: 'vertical-rl' }}
                 >
                   {laneTitle(seg.parentId)}
                 </span>
               </button>
-              <button
+              {height >= 88 && <button
                 type="button"
                 aria-label={`Add sub-lane to ${laneTitle(seg.parentId)}`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => startAdd(seg.parentId)}
-                className="flex h-8 shrink-0 items-center justify-center border-t border-line text-[13px] leading-none text-ink-faint transition-colors hover:bg-line/40 hover:text-ink"
+                className="flex h-11 shrink-0 items-center justify-center border-t border-line text-lg leading-none text-ink-faint transition-colors hover:bg-line/40 hover:text-ink"
               >
                 +
-              </button>
+              </button>}
             </div>
           )
         })}
@@ -284,7 +285,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
               }}
             >
               <span className="text-ink-faint">⠿</span>
-              <span className="line-clamp-2 text-[13px] font-semibold leading-[1.15] text-ink">
+              <span className="line-clamp-2 text-[0.8125rem] font-semibold leading-[1.15] text-ink">
                 {rows.find((r) => r.lane.id === drag.id)?.lane.title}
               </span>
             </div>
@@ -295,7 +296,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
       <button
         type="button"
         onClick={() => startAdd()}
-        className="flex h-9 w-full items-center gap-1.5 border-b border-line px-3 text-[12px] font-medium text-ink-muted transition-colors hover:bg-line/40 hover:text-ink"
+        className="flex h-11 w-full items-center gap-1.5 border-b border-line px-3 text-[0.75rem] font-medium text-ink-muted transition-colors hover:bg-line/40 hover:text-ink"
       >
         <span className="text-base leading-none">+</span> Add lane
       </button>

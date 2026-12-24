@@ -6,6 +6,8 @@ export interface Toast {
   id: number
   text: string
   tone: 'info' | 'error'
+  /** stays until acted on or dismissed */
+  sticky?: boolean
   action?: { label: string; run: () => void }
 }
 
@@ -22,6 +24,8 @@ interface UiState {
   compareYear: number | null
   /** height of the cards floating over the timeline */
   coveredHeight: number
+  /** opens the browser's install prompt; null when it is not on offer */
+  install: (() => void) | null
   /** bumped to show the first-run tips again */
   tipsReplay: number
   showToast: (text: string, opts?: Partial<Omit<Toast, 'id' | 'text'>>) => void
@@ -44,6 +48,7 @@ export const useUiStore = create<UiState>((set) => ({
   editingLaneId: null,
   compareYear: null,
   coveredHeight: 0,
+  install: null,
   tipsReplay: 0,
   showToast: (text, opts) => set({ toast: { tone: 'info', ...opts, id: nextToastId++, text } }),
   // Passing an id makes a stale timer harmless once a newer toast is showing.

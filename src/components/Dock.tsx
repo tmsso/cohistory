@@ -68,7 +68,7 @@ export function DockButton({
       title={label}
       data-testid={testId}
       onClick={onClick}
-      className={`flex h-11 min-w-11 flex-1 items-center justify-center rounded-lg border px-2.5 text-lg leading-none transition-colors sm:flex-none ${
+      className={`flex h-11 min-w-11 flex-auto items-center justify-center rounded-lg border px-1.5 sm:px-3 text-lg leading-none transition-colors sm:flex-none ${
         pressed
           ? 'border-accent bg-accent/15 text-accent'
           : 'border-line bg-surface text-ink-muted hover:border-line2 hover:text-ink active:bg-line'
