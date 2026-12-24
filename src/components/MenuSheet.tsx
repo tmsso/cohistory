@@ -7,6 +7,7 @@ import { demo1848 } from '../data/demo1848'
 import { TEXT_SCALES, useSettings } from '../store/settingsStore'
 import { exportFile, importFile } from '../lib/persistence'
 import { t } from '../i18n'
+import { LOCALES } from '../i18n/locale'
 
 export function MenuSheet() {
   const close = useUiStore((s) => s.closeSheet)
@@ -16,6 +17,7 @@ export function MenuSheet() {
 
   return (
     <Sheet title={t('menu')} onClose={close}>
+      <Language />
       <TextSize />
       {install && (
         <MenuItem
@@ -72,6 +74,29 @@ export function MenuSheet() {
         }}
       />
     </Sheet>
+  )
+}
+
+const LANGUAGE_NAMES = { en: 'English', hu: 'Magyar' } as const // never translated
+
+function Language() {
+  const { locale, setLocale } = useSettings()
+  return (
+    <fieldset className="mb-1 flex items-center justify-between gap-3 px-2 py-1">
+      <legend className="float-left text-[0.9375rem] font-medium">{t('language')}</legend>
+      <div className="flex overflow-hidden rounded-lg border border-line2">
+        {LOCALES.map((l) => (
+          <label
+            key={l}
+            lang={l}
+            className="flex h-11 min-w-20 cursor-pointer items-center justify-center px-3 text-sm font-semibold text-ink-muted has-checked:bg-accent has-checked:text-surface has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-ink"
+          >
+            <input type="radio" name="language" checked={locale === l} onChange={() => setLocale(l)} className="sr-only" />
+            {LANGUAGE_NAMES[l]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 

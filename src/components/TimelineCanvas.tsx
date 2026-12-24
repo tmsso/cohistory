@@ -6,7 +6,7 @@ import { useSettings } from '../store/settingsStore'
 import { AXIS_HEIGHT, computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
 import { cancelTween, zoomAround } from '../store/viewTween'
 import { drawTimeline } from '../render/draw'
-import { BASE_YEAR, clampPpy, xToYear, yearToX } from '../lib/scale'
+import { BASE_YEAR, clampPpy, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 
 const DRAG_THRESHOLD = 4
 const DOUBLE_TAP_MS = 280
@@ -23,7 +23,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const pinchRef = useRef<{ startDist: number; startPpy: number; anchorYear: number } | null>(null)
   /** true while the compare-year cursor is being dragged */
   const scrubbing = useRef(false)
-  const lastTap = useRef<{ t: number; x: number; y: number }>({ t: 0, x: 0, y: 0 })
+  const lastTap = useRef({ t: 0, x: 0, y: 0, comparing: false })
 
   const doc = store((s) => s.doc)
   const ppy = store((s) => s.ppy)
@@ -32,6 +32,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const hoveredId = store((s) => s.hoveredId)
   const annotations = store((s) => s.annotations)
   const textScale = useSettings((s) => s.textScale)
+  const locale = useSettings((s) => s.locale)
   const compareYear = useUiStore((s) => s.compareYear)
 
   // Pointer handlers and draw() read the newest rows without being re-created.
@@ -75,7 +76,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, annotations, textScale, draw])
+  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, annotations, textScale, locale, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {
@@ -195,7 +196,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
       const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
-      const hit = hitTest(boxes, p.x, p.y)
+      const hit = hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
       s.setHovered(hit ? hit.event.id : null)
     }
   }, [])
@@ -226,20 +227,23 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
         const p = toCanvas(e.clientX, e.clientY)
         const now = performance.now()
         const lt = lastTap.current
-        if (now - lt.t < DOUBLE_TAP_MS && Math.hypot(p.x - lt.x, p.y - lt.y) < 28) {
-          lastTap.current = { t: 0, x: 0, y: 0 }
+        const comparing = useUiStore.getState().compareYear !== null
+        // Taps before and after switching modes mean different things: not a double tap.
+        const sameSpot = Math.hypot(p.x - lt.x, p.y - lt.y) < 28 && lt.comparing === comparing
+        if (now - lt.t < DOUBLE_TAP_MS && sameSpot) {
+          lastTap.current = { t: 0, x: 0, y: 0, comparing }
           zoomAround(1.9, p.x)
           return
         }
-        lastTap.current = { t: now, x: p.x, y: p.y }
+        lastTap.current = { t: now, x: p.x, y: p.y, comparing }
         const s = store.getState()
-        if (useUiStore.getState().compareYear !== null) {
+        if (comparing) {
           s.select(null)
           scrubTo(p.x)
           return
         }
         const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
-        const hit = hitTest(boxes, p.x, p.y)
+        const hit = hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
         s.select(hit ? hit.event.id : null)
       }
     },

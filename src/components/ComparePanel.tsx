@@ -5,7 +5,7 @@ import { revealEvent } from '../store/viewTween'
 import { summarizeYear, type Happening } from '../lib/compare'
 import { formatHDate, formatYear } from '../lib/time'
 import { categoryColor, resolveCategory } from '../categories'
-import { t } from '../i18n'
+import { localize, t } from '../i18n'
 import type { StringKey } from '../i18n/strings'
 import type { TimelineEvent } from '../types/timeline'
 
@@ -102,7 +102,7 @@ function Entry({ event, note, faint }: { event: TimelineEvent; note: string; fai
           // hollow = under way, filled = happened this year
           style={{ borderColor: color, backgroundColor: faint ? 'transparent' : color }}
         />
-        <span className="min-w-0 flex-1 text-sm leading-snug">{event.title}</span>
+        <span className="min-w-0 flex-1 text-sm leading-snug">{localize(event.title)}</span>
         <span className="shrink-0 text-xs tabular-nums text-ink-muted">{note}</span>
       </button>
     </li>

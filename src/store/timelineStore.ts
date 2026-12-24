@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Lane, Timeline } from '../types/timeline'
 import { clampPpy, DEFAULT_PPY, fitView } from '../lib/scale'
 import { childrenOf, visibleLanes } from '../lib/lanes'
+import { t } from '../i18n'
 import { demo1848 } from '../data/demo1848'
 import type { Annotation, Annotations } from '../types/annotations'
 import type { Envelope } from '../lib/schema'
@@ -137,7 +138,7 @@ export const useTimelineStore = create<TimelineState>((set) => ({
       const lane: Lane = {
         id,
         kind: parent?.kind ?? 'region',
-        title: parent ? 'New sub-lane' : 'New lane',
+        title: parent ? t('newSubLane') : t('newLane'),
         order,
         parentId: parent?.id ?? null,
       }

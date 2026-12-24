@@ -2,6 +2,7 @@ import type { EventBox, LaneRow, Tier } from './geometry'
 import { AXIS_HEIGHT, spanIconLayout } from './geometry'
 import { eventAlpha, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 import { formatYear } from '../lib/time'
+import { localize } from '../i18n/locale'
 import { categoryColor } from '../categories'
 import { drawCategoryGlyph } from './icons'
 import type { Annotations } from '../types/annotations'
@@ -342,7 +343,7 @@ function drawLabels(
       if (!forced && b.tier === 'low' && a < 0.985) continue
 
       ctx.font = font(TIER_LABEL_WEIGHT[b.tier], TIER_LABEL_SIZE[b.tier])
-      const text = b.event.title
+      const text = localize(b.event.title)
       const textW = ctx.measureText(text).width
 
       // Labels never flip or jump sides: they sit inside the bar (spans with

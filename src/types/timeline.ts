@@ -2,6 +2,7 @@
 // Hand-authored first; shaped so an optional Wikidata/CSV adapter can emit it later.
 
 import type { Category } from '../categories'
+import type { Localized } from '../i18n/locale'
 
 /** Precision of a historical date — drives uncertainty rendering. */
 export type Precision = 'day' | 'month' | 'year' | 'decade' | 'century'
@@ -32,7 +33,7 @@ export interface Lane {
 interface EventBase {
   id: string
   laneId: string
-  title: string
+  title: Localized
   /** 0-100; drives level-of-detail visibility (Phase 2). */
   importance: number
   /** Optional explicit category; otherwise inferred from the title. */
