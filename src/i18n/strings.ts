@@ -72,6 +72,14 @@ export const en = {
   inProgress: 'in progress',
   nothingRecorded: 'Nothing recorded:',
   tipCompare: 'Compare shows one year across every lane',
+  updateReady: 'A new version is ready.',
+  reload: 'Reload',
+  install: 'Install app',
+  installHint: 'Add cohistory to your home screen; it works offline',
+  textSize: 'Text size',
+  textSizeNormal: 'Normal',
+  textSizeLarge: 'Large',
+  textSizeLargest: 'Largest',
   saveFailed: 'This browser is not letting cohistory save. Export your timeline to keep it.',
 } as const
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
 import { useUiStore } from '../store/uiStore'
+import { useSettings } from '../store/settingsStore'
 import { AXIS_HEIGHT, computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
 import { cancelTween, zoomAround } from '../store/viewTween'
 import { drawTimeline } from '../render/draw'
@@ -29,6 +30,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const panX = store((s) => s.panX)
   const selectedId = store((s) => s.selectedId)
   const hoveredId = store((s) => s.hoveredId)
+  const textScale = useSettings((s) => s.textScale)
   const compareYear = useUiStore((s) => s.compareYear)
 
   // Pointer handlers and draw() read the newest rows without being re-created.
@@ -72,7 +74,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, draw])
+  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, textScale, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {

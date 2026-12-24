@@ -4,7 +4,7 @@ import { eventAlpha, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 import { formatYear } from '../lib/time'
 import { categoryColor } from '../categories'
 import { drawCategoryGlyph } from './icons'
-import { FONT_FAMILY, font, lighten, palette, withAlpha } from '../theme'
+import { canvasTextScale, font, lighten, palette, withAlpha } from '../theme'
 
 export interface DrawDims {
   width: number
@@ -121,7 +121,7 @@ function pickMinor(major: number, ppy: number): number {
 /** Faint alternating vertical bands per major interval so the eye tracks verticals. */
 function drawEraBands(ctx: CanvasRenderingContext2D, dims: DrawDims, ppy: number, panX: number): void {
   const { width, height } = dims
-  const major = niceStep(ppy, 64)
+  const major = niceStep(ppy, 64 * canvasTextScale())
   const yStart = Math.floor(xToYear(0, ppy, panX) / major) * major
   const yEnd = Math.ceil(xToYear(width, ppy, panX))
   ctx.fillStyle = 'rgba(255, 255, 255, 0.028)'
@@ -137,7 +137,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, dims: DrawDims, ppy: number, pa
   const { width, height } = dims
   const yStart = Math.floor(xToYear(0, ppy, panX))
   const yEnd = Math.ceil(xToYear(width, ppy, panX))
-  const major = niceStep(ppy, 64)
+  const major = niceStep(ppy, 64 * canvasTextScale())
   const minor = pickMinor(major, ppy)
 
   ctx.lineWidth = 1
@@ -384,7 +384,7 @@ function drawAxis(ctx: CanvasRenderingContext2D, dims: DrawDims, ppy: number, pa
   ctx.lineTo(width, AXIS_HEIGHT + 0.5)
   ctx.stroke()
 
-  const major = niceStep(ppy, 64)
+  const major = niceStep(ppy, 64 * canvasTextScale())
   const minor = pickMinor(major, ppy)
   const yStart = Math.floor(xToYear(0, ppy, panX))
   const yEnd = Math.ceil(xToYear(width, ppy, panX))
@@ -402,7 +402,7 @@ function drawAxis(ctx: CanvasRenderingContext2D, dims: DrawDims, ppy: number, pa
     ctx.globalAlpha = 1
   }
 
-  ctx.font = `600 11px ${FONT_FAMILY}`
+  ctx.font = font(600, 11)
   ctx.fillStyle = palette.inkMuted
   ctx.strokeStyle = palette.inkMuted
   ctx.textAlign = 'center'

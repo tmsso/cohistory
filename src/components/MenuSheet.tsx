@@ -4,16 +4,29 @@ import { useUiStore } from '../store/uiStore'
 import { useTimelineStore } from '../store/timelineStore'
 import { withUndo } from '../store/undo'
 import { demo1848 } from '../data/demo1848'
+import { TEXT_SCALES, useSettings } from '../store/settingsStore'
 import { exportFile, importFile } from '../lib/persistence'
 import { t } from '../i18n'
 
 export function MenuSheet() {
   const close = useUiStore((s) => s.closeSheet)
+  const install = useUiStore((s) => s.install)
   const replayTips = useUiStore((s) => s.replayTips)
   const fileRef = useRef<HTMLInputElement>(null)
 
   return (
     <Sheet title={t('menu')} onClose={close}>
+      <TextSize />
+      {install && (
+        <MenuItem
+          label={t('install')}
+          hint={t('installHint')}
+          onClick={() => {
+            install()
+            close()
+          }}
+        />
+      )}
       <MenuItem
         label={t('exportJson')}
         hint={t('exportHint')}
@@ -59,6 +72,37 @@ export function MenuSheet() {
         }}
       />
     </Sheet>
+  )
+}
+
+const SCALE_LABELS = ['textSizeNormal', 'textSizeLarge', 'textSizeLargest'] as const
+
+function TextSize() {
+  const { textScale, setTextScale } = useSettings()
+  return (
+    <fieldset className="mb-1 flex items-center justify-between gap-3 px-2 py-1">
+      <legend className="float-left text-[0.9375rem] font-medium">{t('textSize')}</legend>
+      <div className="flex overflow-hidden rounded-lg border border-line2">
+        {TEXT_SCALES.map((scale, i) => (
+          <label
+            key={scale}
+            title={t(SCALE_LABELS[i])}
+            style={{ fontSize: 14 * scale }}
+            className="flex h-11 w-14 cursor-pointer items-center justify-center font-semibold text-ink-muted has-checked:bg-accent has-checked:text-surface has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-ink"
+          >
+            <input
+              type="radio"
+              name="text-size"
+              aria-label={t(SCALE_LABELS[i])}
+              checked={textScale === scale}
+              onChange={() => setTextScale(scale)}
+              className="sr-only"
+            />
+            A
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 

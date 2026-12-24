@@ -55,7 +55,7 @@ export function Onboarding() {
         <Cue icon="⤢" text={t('tipZoom')} />
         <Cue icon="↔" text={t('tipPan')} />
       </div>
-      <div className="absolute left-2 top-14" style={{ width: layout.headerWidth + 36 }}>
+      <div className="absolute left-2 top-14" style={{ width: `calc(${layout.headerWidth} + 2.25rem)` }}>
         <Cue icon="⠿" text={t('tipReorder')} />
       </div>
       <div className="absolute bottom-3 right-3 max-w-64">

@@ -31,13 +31,13 @@ export function SelectionCard() {
       className={`${leaving ? 'anim-sink' : 'anim-rise pointer-events-auto'} mx-auto w-full max-w-2xl rounded-2xl border border-line2 bg-panel/95 p-4 shadow-2xl backdrop-blur`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+          <div className="flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-muted">
             <span className="truncate">{lane?.title}</span>
             <span className="text-ink-faint">·</span>
             <span className="tabular-nums text-ink-faint normal-case">{when}</span>
           </div>
-          <h2 className="mt-1 text-[15px] font-semibold leading-tight text-ink">{ev.title}</h2>
-          <div className="mt-2 flex items-center gap-2 text-[11px] text-ink-faint">
+          <h2 className="mt-1 text-[0.9375rem] font-semibold leading-tight text-ink">{ev.title}</h2>
+          <div className="mt-2 flex items-center gap-2 text-[0.6875rem] text-ink-faint">
             <span className="inline-flex items-center gap-1.5 rounded-md bg-line px-1.5 py-0.5 font-medium text-ink-muted">
               <span
                 className="h-2 w-2 rounded-full"
@@ -63,7 +63,7 @@ export function SelectionCard() {
           type="button"
           onClick={() => select(null)}
           aria-label="Dismiss"
-          className="-mr-1 -mt-1 shrink-0 rounded-lg px-2 py-1 text-ink-muted transition-colors hover:bg-line hover:text-ink"
+          className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-line hover:text-ink"
         >
           ✕
         </button>
