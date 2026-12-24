@@ -12,8 +12,8 @@ export const HEADER_WIDTH = layout.headerWidth
 /** Sub-row height bounds; lanes stretch to fill the viewport between them. */
 export const UNIT_MIN = 48
 export const UNIT_MAX = 84
-/** Height of the add-lane button row (h-11), reserved when distributing space. */
-export const ADD_LANE_H = 44
+/** Height of the two add-lane buttons (h-11 each), reserved when distributing space. */
+export const ADD_LANE_H = 88
 
 const MIN_SPAN_W = 6
 

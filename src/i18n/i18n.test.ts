@@ -42,6 +42,8 @@ describe('dates', () => {
     [{ year: -43 }, '44 BCE', 'i. e. 44'],
     [{ year: 1845, precision: 'decade' }, '1840s', '1840-es évek'],
     [{ year: 1830, precision: 'decade' }, '1830s', '1830-as évek'],
+    [{ year: 2004, precision: 'decade' }, '2000s', '2000-es évek'],
+    [{ year: 1905, precision: 'decade' }, '1900s', '1900-as évek'],
     [{ year: 1801, precision: 'century' }, '19th century', '19. század'],
     [{ year: 1200, precision: 'century' }, '12th century', '12. század'],
   ] as const

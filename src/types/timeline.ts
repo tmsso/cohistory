@@ -31,6 +31,8 @@ export interface LaneSource {
   /** result pages fetched so far, and whether there are more */
   pages: number
   more: boolean
+  /** Holds events split off from the lane that is kept up to date with this source. */
+  part?: true
 }
 
 export interface Lane {

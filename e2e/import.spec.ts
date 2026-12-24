@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, getDoc, laneTitles, open, openLane, poll, settledView, shot, test } from './helpers'
+import { boxes, expect, getDoc, laneTitles, open, openLane, poll, settledView, shot, test } from './helpers'
 import type { Page } from '@playwright/test'
 
 const rows: { e: { value: string } }[] = JSON.parse(
@@ -150,4 +150,39 @@ test('problems are explained and leave the timeline alone', async ({ page, error
   await expect(page.getByRole('dialog')).toBeHidden()
   expect(await getDoc(page)).toEqual(before)
   errors.length = 0 // the browser logs the failed requests
+})
+
+/** Events placed within the visible stretch of time. */
+const visibleEvents = async (page: Page) => {
+  const { viewportWidth } = await settledView(page)
+  return (await boxes(page)).filter((b) => b.x + b.w > 0 && b.x < viewportWidth).length
+}
+/** Look closely at the 1700s, where the demo has nothing. */
+const zoomInto1700s = (page: Page) =>
+  page.evaluate(() => {
+    const s = window.__cohistory!.store.getState()
+    s.markTouched()
+    s.setView(20, (1700 - 1800) * 20)
+  })
+
+test('undoing an import, or starting over, never leaves an empty stretch of time', async ({ page }) => {
+  await fakeWikidata(page)
+  await open(page)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  const before = await settledView(page)
+  await importJapan(page)
+  await zoomInto1700s(page)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  const after = await settledView(page)
+  expect(after.ppy).toBeCloseTo(before.ppy, 5) // exactly where it was before the import
+  expect(after.panX).toBeCloseTo(before.panX, 5)
+
+  await importJapan(page)
+  await zoomInto1700s(page)
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('button', { name: /Start over/ }).click()
+  expect(await visibleEvents(page)).toBeGreaterThan(15)
+  // and undoing that returns to the close look at the 1700s
+  await page.getByRole('button', { name: 'Undo' }).click()
+  expect((await settledView(page)).ppy).toBeCloseTo(20, 5)
 })

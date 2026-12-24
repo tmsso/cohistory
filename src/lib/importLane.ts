@@ -5,7 +5,7 @@ import { childrenOf, subtreeIds } from './lanes'
 
 /** Lanes already filled from this place or topic. */
 export function lanesFrom(doc: Timeline, entityId: string): Lane[] {
-  return doc.lanes.filter((l) => l.source?.id === entityId)
+  return doc.lanes.filter((l) => l.source?.id === entityId && !l.source.part)
 }
 
 /** A new lane at the bottom, holding the fetched events. */
@@ -23,8 +23,8 @@ export function addImportedLane(
 }
 
 /**
- * Bring a lane up to date with fetched events. One the lane (or a sub-lane of it)
- * already has is updated in place, keeping its id, so personal notes and reactions
+ * Bring a lane up to date with fetched events. One that the lane, a sub-lane or a
+ * lane split off from it already has is updated in place, keeping its id, so personal notes and reactions
  * stay attached. Nothing is removed: other ranges or hand-moved events may be there.
  */
 export function updateImportedLane(
@@ -33,7 +33,8 @@ export function updateImportedLane(
   source: LaneSource,
   events: TimelineEvent[],
 ): { doc: Timeline; added: number } {
-  const lanes = new Set(subtreeIds(doc, laneId))
+  const splitOff = doc.lanes.filter((l) => l.source?.part && l.source.id === source.id).map((l) => l.id)
+  const lanes = new Set([laneId, ...splitOff].flatMap((id) => subtreeIds(doc, id)))
   const known = new Map(
     doc.events.flatMap((e) => (lanes.has(e.laneId) && e.sourceRef ? [[e.sourceRef.id, e] as const] : [])),
   )

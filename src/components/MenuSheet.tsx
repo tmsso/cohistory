@@ -4,6 +4,7 @@ import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
 import { useTimelineStore } from '../store/timelineStore'
 import { withUndo } from '../store/undo'
+import { animateFit } from '../store/viewTween'
 import { demo1848 } from '../data/demo1848'
 import { TEXT_SCALES, useSettings } from '../store/settingsStore'
 import { exportFile, importFile } from '../lib/persistence'
@@ -72,7 +73,9 @@ export function MenuSheet() {
           withUndo(t('resetDone'), () =>
             // a fresh object, so resetting an unedited demo still counts as an edit
             useTimelineStore.setState({ doc: { ...demo1848 }, annotations: {}, expandedLaneIds: [], selectedId: null }),
+            { movesView: true },
           )
+          animateFit()
           close()
         }}
       />
