@@ -137,7 +137,7 @@ export const hu: Record<StringKey, string> = {
   showTips: 'Tippek megjelenítése',
   showTipsHint: 'Nagyítás, mozgatás, átrendezés',
   tipZoom: 'Nagyítás: két ujjal vagy Ctrl + görgővel',
-  tipPan: 'Húzd el az időben mozgáshoz',
+  tipPan: 'Húzással mozoghatsz az időben',
   tipReorder: 'Átrendezés: tartsd nyomva a sáv nevét',
   learnMore: 'Wikipédia',
   webSearch: 'Keresés a weben',
