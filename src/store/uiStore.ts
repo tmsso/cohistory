@@ -11,7 +11,7 @@ export interface Toast {
   action?: { label: string; run: () => void }
 }
 
-export type Sheet = 'menu' | 'jump' | 'lane' | 'import' | 'event'
+export type Sheet = 'menu' | 'jump' | 'lane' | 'import' | 'event' | 'search'
 
 interface UiState {
   toast: Toast | null

@@ -31,6 +31,11 @@ test('switching to Hungarian translates every screen at once and persists', asyn
   expect(await leftovers(page)).toEqual([])
   await page.getByRole('button', { name: 'Bezárás' }).click()
 
+  await page.getByRole('button', { name: 'Esemény keresése' }).click()
+  await page.getByRole('searchbox').fill('qwxz')
+  expect(await leftovers(page)).toEqual([])
+  await page.getByRole('button', { name: 'Bezárás' }).click()
+
   await tapEvent(page, 'ev_gb_chartist')
   await expect(page.getByTestId('selection-card')).toContainText('1848. ápr. 10.')
   expect(await leftovers(page)).toEqual([])
