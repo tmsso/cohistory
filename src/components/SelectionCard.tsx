@@ -2,7 +2,7 @@ import { useTimelineStore } from '../store/timelineStore'
 import { formatHDate } from '../lib/time'
 import { AnnotationEditor } from './AnnotationEditor'
 import { usePresence } from '../lib/usePresence'
-import { webSearchUrl, wikipediaSearchUrl } from '../lib/links'
+import { sourceUrl, webSearchUrl, wikipediaSearchUrl } from '../lib/links'
 import { localize, t } from '../i18n'
 import { categoryLabel, categoryColor, resolveCategory } from '../categories'
 
@@ -52,10 +52,15 @@ export function SelectionCard() {
             </span>
             <span className="tabular-nums">{t('importance', { n: ev.importance })}</span>
           </div>
+          {ev.description && (
+            <p data-testid="description" className="mt-1 text-[0.8125rem] leading-snug text-ink-muted">
+              {localize(ev.description)}
+            </p>
+          )}
           <AnnotationEditor key={ev.id} eventId={ev.id} />
           <div className="-mb-2 -ml-2 flex text-xs">
-            <a className={link} href={wikipediaSearchUrl(ev.title)} target="_blank" rel="noreferrer">
-              {t('learnMore')} <span aria-hidden>↗</span>
+            <a className={link} href={ev.sourceRef ? sourceUrl(ev.sourceRef) : wikipediaSearchUrl(ev.title)} target="_blank" rel="noreferrer">
+              {ev.sourceRef && !ev.sourceRef.article ? 'Wikidata' : t('learnMore')} <span aria-hidden>↗</span>
             </a>
             <a className={link} href={webSearchUrl(ev, title)} target="_blank" rel="noreferrer">
               {t('webSearch')} <span aria-hidden>↗</span>

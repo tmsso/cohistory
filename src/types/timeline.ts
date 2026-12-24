@@ -2,7 +2,7 @@
 // Hand-authored first; shaped so an optional Wikidata/CSV adapter can emit it later.
 
 import type { Category } from '../categories'
-import type { Localized } from '../i18n/locale'
+import type { Locale, Localized } from '../i18n/locale'
 
 /** Precision of a historical date — drives uncertainty rendering. */
 export type Precision = 'day' | 'month' | 'year' | 'decade' | 'century'
@@ -30,12 +30,24 @@ export interface Lane {
   parentId: string | null
 }
 
+export interface SourceRef {
+  source: 'wikidata'
+  /** Wikidata item id, e.g. Q234188 */
+  id: string
+  /** Wikipedia article titles by language (titles, not URLs: links are built from them) */
+  article?: Partial<Record<Locale, string>>
+}
+
 interface EventBase {
   id: string
   laneId: string
   title: Localized
   /** 0-100; drives level-of-detail visibility (Phase 2). */
   importance: number
+  /** One sentence shown on the event's card. */
+  description?: Localized
+  /** Where an imported event came from; also how a re-import recognises it. */
+  sourceRef?: SourceRef
   /** Optional explicit category; otherwise inferred from the title. */
   category?: Category
 }

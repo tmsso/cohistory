@@ -7,8 +7,8 @@ import { eventEndYear, eventStartYear } from './time'
 /** Year that maps to content-x 0 (before pan). Arbitrary origin for the math. */
 export const BASE_YEAR = 1800
 
-/** Zoom bounds: from ~a century across a phone to ~months across a phone. */
-export const MIN_PPY = 6
+/** Zoom bounds: from five millennia across a phone to ~months across a phone. */
+export const MIN_PPY = 0.05
 export const MAX_PPY = 1400
 export const DEFAULT_PPY = 110
 
@@ -25,14 +25,28 @@ export function xToYear(x: number, ppy: number, panX: number): number {
 }
 
 /**
+ * Threshold by zoom, straight lines between these points on a logarithmic scale:
+ * [pixels per year, importance needed]. The upper stretch is tuned on the 1848
+ * demo (a few years per screen), the lower one on 300-year Wikidata imports.
+ */
+const LOD_CURVE: readonly (readonly [number, number])[] = [
+  [0.6, 75],
+  [30, 49],
+  [220, 0],
+]
+
+/**
  * Level-of-detail: the minimum importance an event needs to be fully visible
  * at a given zoom. Zoomed out → only high-importance survives; zoom in → 0.
  */
 export function visibilityThreshold(ppy: number): number {
-  const t =
-    (Math.log(ppy) - Math.log(MIN_PPY)) / (Math.log(220) - Math.log(MIN_PPY))
-  const k = Math.min(1, Math.max(0, t))
-  return 88 * (1 - k)
+  if (ppy <= LOD_CURVE[0][0]) return LOD_CURVE[0][1]
+  for (let i = 1; i < LOD_CURVE.length; i++) {
+    const [p0, v0] = LOD_CURVE[i - 1]
+    const [p1, v1] = LOD_CURVE[i]
+    if (ppy <= p1) return v0 + ((v1 - v0) * Math.log(ppy / p0)) / Math.log(p1 / p0)
+  }
+  return 0
 }
 
 /** Soft fade for an event around the visibility threshold (0..1). */
@@ -71,4 +85,12 @@ export function fitView(width: number, doc: Timeline): { ppy: number; panX: numb
   const ppy = clampPpy(width / span)
   const panX = (min - pad - BASE_YEAR) * ppy
   return { ppy, panX }
+}
+
+/**
+ * Limit for zooming by hand: a little beyond "everything fits", so nobody gets
+ * lost with the whole timeline shrunk to a speck.
+ */
+export function clampZoom(ppy: number, width: number, doc: Timeline): number {
+  return clampPpy(Math.max(ppy, Math.min(6, fitView(width, doc).ppy / 2)))
 }

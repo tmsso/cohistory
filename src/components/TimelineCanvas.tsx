@@ -6,7 +6,7 @@ import { useSettings } from '../store/settingsStore'
 import { AXIS_HEIGHT, computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
 import { cancelTween, zoomAround } from '../store/viewTween'
 import { drawTimeline } from '../render/draw'
-import { BASE_YEAR, clampPpy, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
+import { BASE_YEAR, clampZoom, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 
 const DRAG_THRESHOLD = 4
 const DOUBLE_TAP_MS = 280
@@ -100,7 +100,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       if (e.ctrlKey) {
         const x = e.clientX - rect.left
         const year = xToYear(x, s.ppy, s.panX)
-        const ppyNext = clampPpy(s.ppy * Math.exp(-e.deltaY * 0.01))
+        const ppyNext = clampZoom(s.ppy * Math.exp(-e.deltaY * 0.01), s.viewportWidth, s.doc)
         s.setView(ppyNext, (year - BASE_YEAR) * ppyNext - x)
       } else {
         const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -173,8 +173,8 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       const dist = Math.hypot(a.x - b.x, a.y - b.y)
       const midX = toCanvas((a.x + b.x) / 2, 0).x
       const { startDist, startPpy, anchorYear } = pinchRef.current
-      const next = clampPpy(startPpy * (dist / startDist))
       const s = store.getState()
+      const next = clampZoom(startPpy * (dist / startDist), s.viewportWidth, s.doc)
       s.markTouched()
       s.setView(next, (anchorYear - BASE_YEAR) * next - midX)
       return

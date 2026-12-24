@@ -3,7 +3,7 @@
 // (drag, pinch, wheel) must call cancelTween() first.
 
 import { useTimelineStore } from './timelineStore'
-import { BASE_YEAR, clampPpy, fitView, xToYear, yearToX } from '../lib/scale'
+import { BASE_YEAR, clampZoom, fitView, xToYear, yearToX } from '../lib/scale'
 import { eventEndYear, eventStartYear } from '../lib/time'
 import type { TimelineEvent } from '../types/timeline'
 
@@ -53,7 +53,7 @@ export function zoomAround(factor: number, anchorX?: number): void {
   // Start from where a running tween is heading, so quick taps add up.
   const from = target ?? s
   const year = xToYear(x, from.ppy, from.panX)
-  const ppy = clampPpy(from.ppy * factor)
+  const ppy = clampZoom(from.ppy * factor, s.viewportWidth, s.doc)
   animateView({ ppy, panX: (year - BASE_YEAR) * ppy - x })
 }
 

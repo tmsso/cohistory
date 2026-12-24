@@ -1,5 +1,6 @@
 import { categoryColors } from './theme'
 import { t, type Localized } from './i18n'
+import { P31_CATEGORY } from './adapters/p31'
 
 export type Category =
   | 'war'
@@ -51,19 +52,19 @@ export function inferCategory(title: string): Category {
   return 'general'
 }
 
-/**
- * Wikidata `instance of` (P31) → category. Intentionally stubbed: the optional
- * Wikidata adapter (DESIGN.md §6) will supply P31 values and a real mapping.
- */
-export function categoryFromP31(_p31?: string): Category | null {
-  return null
+/** Wikidata `instance of` (P31) class → category, or null if it is not in the table. */
+export function categoryFromP31(p31?: string): Category | null {
+  return (p31 && P31_CATEGORY.get(p31)) || null
 }
 
-/** Resolve a category: explicit field → Wikidata P31 hook → title inference. */
+const inferred = new Map<string, Category>()
+
+/** Explicit category (hand-set, or from Wikidata at import) → title inference. */
 export function resolveCategory(e: { category?: Category; title: Localized }): Category {
   if (e.category) return e.category
-  const fromP31 = categoryFromP31()
-  if (fromP31) return fromP31
-  // the keyword rules are English
-  return inferCategory(typeof e.title === 'string' ? e.title : (e.title.en ?? ''))
+  // The keyword rules are English. Cached: this runs for every event on every frame.
+  const title = typeof e.title === 'string' ? e.title : (e.title.en ?? '')
+  let category = inferred.get(title)
+  if (!category) inferred.set(title, (category = inferCategory(title)))
+  return category
 }
