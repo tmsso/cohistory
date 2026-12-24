@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
 import { useUiStore } from '../store/uiStore'
+import { canvasRole, isHidden, usePlayStore } from '../store/playStore'
 import { useSettings } from '../store/settingsStore'
 import { AXIS_HEIGHT, computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
 import { cancelTween, zoomAround } from '../store/viewTween'
@@ -35,6 +36,13 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const textScale = useSettings((s) => s.textScale)
   const locale = useSettings((s) => s.locale)
   const compareYear = useUiStore((s) => s.compareYear)
+  const question = usePlayStore((s) => s.questions[s.round])
+  const answer = usePlayStore((s) => s.answer)
+
+  // The last tap of one question and the first of the next are not a double tap.
+  useEffect(() => {
+    lastTap.current.t = 0
+  }, [question, answer])
 
   // Pointer handlers and draw() read the newest rows without being re-created.
   const rowsRef = useRef(rows)
@@ -47,7 +55,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
     if (!ctx) return
     const s = store.getState()
     const rows = rowsRef.current
-    const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX)
+    const boxes = computeEventBoxes(s.doc, rows, s.ppy, s.panX).filter((b) => !isHidden(b.event))
     const { compareYear } = useUiStore.getState()
     drawTimeline(ctx, sizeRef.current, s.ppy, s.panX, rows, boxes, s.selectedId, s.hoveredId, compareYear, s.annotations)
     const axis = axisRef.current?.getContext('2d')
@@ -84,7 +92,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, annotations, textScale, locale, draw])
+  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, annotations, textScale, locale, question, answer, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {
@@ -141,7 +149,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const n = pointers.current.size
     const { compareYear } = useUiStore.getState()
-    if (n === 1 && compareYear !== null) {
+    if (n === 1 && compareYear !== null && canvasRole() !== 'locked') {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
       const cursorX = yearToX(compareYear + 0.5, s.ppy, s.panX)
@@ -203,7 +211,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       return
     }
 
-    if (n === 0 && e.pointerType === 'mouse') {
+    if (n === 0 && e.pointerType === 'mouse' && canvasRole() === 'explore') {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
       const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
@@ -247,6 +255,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
           return
         }
         lastTap.current = { t: now, x: p.x, y: p.y, comparing }
+        if (canvasRole() === 'locked') return
         const s = store.getState()
         if (comparing) {
           s.select(null)
@@ -276,7 +285,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onPointerLeave={() => store.getState().setHovered(null)}
+        onPointerLeave={() => canvasRole() === 'explore' && store.getState().setHovered(null)}
       />
     </>
   )

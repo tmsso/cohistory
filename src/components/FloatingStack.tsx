@@ -2,11 +2,14 @@ import { useEffect, useRef } from 'react'
 import { Toast } from './Toast'
 import { SelectionCard } from './SelectionCard'
 import { ComparePanel } from './ComparePanel'
+import { PlayPanel } from './PlayPanel'
+import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
 
 /** Everything that floats above the dock, in one column so nothing overlaps. */
 export function FloatingStack() {
   const ref = useRef<HTMLDivElement>(null)
+  const playing = usePlayStore((s) => s.before !== null)
   const setCoveredHeight = useUiStore((s) => s.setCoveredHeight)
 
   // The timeline adds this much scroll room, so covered lanes can be reached.
@@ -21,8 +24,14 @@ export function FloatingStack() {
   return (
     <div ref={ref} className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex flex-col">
       <Toast />
-      <SelectionCard />
-      <ComparePanel />
+      {playing ? (
+        <PlayPanel />
+      ) : (
+        <>
+          <SelectionCard />
+          <ComparePanel />
+        </>
+      )}
     </div>
   )
 }

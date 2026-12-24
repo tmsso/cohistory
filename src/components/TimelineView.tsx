@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTimelineStore } from '../store/timelineStore'
+import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
 import { reducedMotion } from '../store/viewTween'
 import { AXIS_HEIGHT, computeEventBoxes } from '../render/geometry'
@@ -60,6 +61,18 @@ export function TimelineView() {
     return () => clearTimeout(timer)
   }, [revealLaneId])
 
+  // Leaving Play mode returns to the exact place, vertical scroll included.
+  const playing = usePlayStore((s) => s.before !== null)
+  useLayoutEffect(() => {
+    const el = outerRef.current
+    if (!playing || !el) return
+    const { scrollTop } = el
+    return () => {
+      // after the panel is gone and the content has its old height again
+      requestAnimationFrame(() => requestAnimationFrame(() => (el.scrollTop = scrollTop)))
+    }
+  }, [playing])
+
   const last = rows.at(-1)
   const contentHeight = last ? last.top + last.height : AXIS_HEIGHT
 
@@ -67,7 +80,10 @@ export function TimelineView() {
     <div ref={outerRef} className="h-full overflow-y-auto">
       {/* Room to scroll the last lanes clear of a card or toast floating over them. */}
       <div className="flex w-full items-start" style={{ paddingBottom: coveredHeight > 0 ? coveredHeight + 24 : 0 }}>
-        <LaneHeaders rows={rows} />
+        {/* Lanes cannot be edited in the middle of a game. */}
+        <div inert={playing} className="shrink-0">
+          <LaneHeaders rows={rows} />
+        </div>
         <div
           className="relative min-w-0 flex-1 overflow-clip bg-surface"
           style={{ height: contentHeight }}
