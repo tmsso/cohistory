@@ -42,17 +42,30 @@ export function eventAlpha(importance: number, threshold: number): number {
   return Math.min(1, Math.max(0, a))
 }
 
-/** ppy + panX that frame the whole dataset within `width` content pixels. */
-export function fitView(width: number, doc: Timeline): { ppy: number; panX: number } {
-  if (doc.events.length === 0 || width <= 0) {
-    return { ppy: DEFAULT_PPY, panX: (1846.5 - BASE_YEAR) * DEFAULT_PPY }
-  }
+export interface Extent {
+  min: number
+  max: number
+}
+
+/** First and last moment covered by any event, or null for an empty timeline. */
+export function dataExtent(doc: Timeline): Extent | null {
+  if (doc.events.length === 0) return null
   let min = Infinity
   let max = -Infinity
   for (const e of doc.events) {
     min = Math.min(min, eventStartYear(e))
     max = Math.max(max, eventEndYear(e))
   }
+  return { min, max }
+}
+
+/** ppy + panX that frame the whole dataset within `width` content pixels. */
+export function fitView(width: number, doc: Timeline): { ppy: number; panX: number } {
+  const extent = dataExtent(doc)
+  if (!extent || width <= 0) {
+    return { ppy: DEFAULT_PPY, panX: (1846.5 - BASE_YEAR) * DEFAULT_PPY }
+  }
+  const { min, max } = extent
   const pad = (max - min) * 0.06 + 0.4
   const span = max - min + pad * 2
   const ppy = clampPpy(width / span)

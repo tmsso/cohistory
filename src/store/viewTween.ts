@@ -60,3 +60,11 @@ export function animateFit(): void {
   animateView(fitView(s.viewportWidth, s.doc), 320)
   useTimelineStore.setState({ userTouched: false })
 }
+
+/** Centre the middle of a year at the current zoom. */
+export function jumpToYear(year: number): void {
+  const s = useTimelineStore.getState()
+  s.markTouched()
+  const { ppy } = target ?? s
+  animateView({ ppy, panX: (year + 0.5 - BASE_YEAR) * ppy - s.viewportWidth / 2 }, 280)
+}

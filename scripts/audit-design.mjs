@@ -22,7 +22,7 @@ async function newPage(w, h) {
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` })
 
 async function clickButton(page, label, times = 1) {
-  const btn = page.locator('button', { hasText: label }).first()
+  const btn = page.locator('button', { hasText: label }).last()
   for (let i = 0; i < times; i++) {
     await btn.click()
     await page.waitForTimeout(260) // let the zoom tween settle
@@ -55,11 +55,11 @@ async function selectEventOnLane(page, laneIndex) {
   await clickButton(page, '+', 4)
   await shot(page, 'phone-zoom-deep')
 
-  await clickButton(page, 'FIT')
+  await clickButton(page, "Fit")
   await clickButton(page, '−', 2)
   await shot(page, 'phone-zoom-out')
 
-  await clickButton(page, 'FIT')
+  await clickButton(page, "Fit")
   const hit = await selectEventOnLane(page, 0)
   console.log('phone selection hit:', hit)
   await shot(page, 'phone-selected')
@@ -87,7 +87,7 @@ async function selectEventOnLane(page, laneIndex) {
   await clickButton(page, '+', 3)
   await shot(page, 'desktop-zoom')
 
-  await clickButton(page, 'FIT')
+  await clickButton(page, "Fit")
   const hit = await selectEventOnLane(page, 2)
   console.log('desktop selection hit:', hit)
   await shot(page, 'desktop-selected')
