@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Sheet } from './Sheet'
+import { inputClass } from './fields'
 import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
 import { useTimelineStore } from '../store/timelineStore'
@@ -7,6 +8,7 @@ import { withUndo } from '../store/undo'
 import { animateFit } from '../store/viewTween'
 import { demo1848 } from '../data/demo1848'
 import { TEXT_SCALES, useSettings } from '../store/settingsStore'
+import { newId } from '../lib/laneOps'
 import { exportFile, importFile } from '../lib/persistence'
 import { t } from '../i18n'
 import { LOCALES } from '../i18n/locale'
@@ -19,6 +21,7 @@ export function MenuSheet() {
 
   return (
     <Sheet title={t('menu')} onClose={close}>
+      <TimelineName />
       <MenuItem label={t('play')} hint={t('playHint')} onClick={() => usePlayStore.getState().enter()} />
       <MenuItem label={t('importLane')} hint={t('importLaneHint')} onClick={() => useUiStore.getState().openSheet('import')} />
       <Language />
@@ -67,6 +70,21 @@ export function MenuSheet() {
         }}
       />
       <MenuItem
+        label={t('startEmpty')}
+        hint={t('startEmptyHint')}
+        onClick={() => {
+          withUndo(t('startEmptyDone'), () =>
+            useTimelineStore.setState({
+              doc: { id: newId('timeline'), title: t('myTimeline'), lanes: [], events: [] },
+              annotations: {}, expandedLaneIds: [], selectedId: null,
+            }),
+            { movesView: true },
+          )
+          useUiStore.getState().setCompareYear(null)
+          close()
+        }}
+      />
+      <MenuItem
         label={t('resetDemo')}
         hint={t('resetDemoHint')}
         onClick={() => {
@@ -88,6 +106,28 @@ export function MenuSheet() {
         {t('credit')}
       </a>
     </Sheet>
+  )
+}
+
+/** Saved while typing, like everything else; a blank name falls back to the old one. */
+function TimelineName() {
+  const [before] = useState(() => useTimelineStore.getState().doc.title)
+  const [name, setName] = useState(before)
+  return (
+    <label className="mb-2 block px-2">
+      <span className="mb-1 block text-xs text-ink-muted">{t('timelineName')}</span>
+      <input
+        value={name}
+        maxLength={80}
+        autoComplete="off"
+        onChange={(e) => {
+          setName(e.target.value)
+          const { doc, setDoc } = useTimelineStore.getState()
+          setDoc({ ...doc, title: e.target.value.trim() || before })
+        }}
+        className={inputClass}
+      />
+    </label>
   )
 }
 
