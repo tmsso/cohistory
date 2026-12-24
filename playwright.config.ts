@@ -1,0 +1,32 @@
+import { defineConfig } from '@playwright/test'
+
+const PORT = 4188
+
+// Runs against a real production-style build (mode "e2e" only adds the
+// window.__cohistory test hook). At most two workers: the dev machine is memory-tight.
+export default defineConfig({
+  testDir: 'e2e',
+  workers: 2,
+  fullyParallel: true,
+  timeout: 30_000,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    locale: 'en-US',
+    // The service worker would answer requests before page.route mocks see them.
+    serviceWorkers: 'block',
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
+  ],
+  webServer: {
+    command: `npx vite build --mode e2e --outDir dist-e2e --emptyOutDir && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+    port: PORT,
+    timeout: 120_000,
+    reuseExistingServer: false,
+  },
+})

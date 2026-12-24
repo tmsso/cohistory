@@ -19,7 +19,9 @@ export function SelectionCard() {
       : `${formatHDate(ev.start)} – ${formatHDate(ev.end)}`
 
   return (
-    <div className="fixed inset-x-3 bottom-3 z-10 rounded-2xl border border-line2 bg-panel/95 p-4 shadow-2xl backdrop-blur">
+    <div
+      data-testid="selection-card"
+      className="fixed inset-x-3 bottom-3 z-10 rounded-2xl border border-line2 bg-panel/95 p-4 shadow-2xl backdrop-blur">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-muted">

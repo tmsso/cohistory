@@ -27,6 +27,7 @@ export default function App() {
           </ToolButton>
           <button
             type="button"
+            data-testid="fit"
             onClick={fitTo}
             className="h-11 rounded-lg border border-line bg-surface px-3 text-[11px] font-semibold tracking-wide text-ink-muted transition-colors hover:border-line2 hover:text-ink active:bg-line"
           >
