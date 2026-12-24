@@ -17,10 +17,14 @@ const solution = (page: Page) =>
     const [a, b] = q.pair.map(year)
     return { year: 0, order: a === b ? 'same' : a < b ? 'first' : 'second' }
   })
+/** A spot on the visible part of the timeline; the canvas itself may be scrolled. */
+const board = async (page: Page) => ({
+  x: (await page.getByTestId('timeline-canvas').boundingBox())!.x,
+  y: (await page.getByRole('main').boundingBox())!.y + 90,
+})
 const tapYear = async (page: Page, year: number) => {
   const v = await settledView(page)
-  const c = (await page.getByTestId('timeline-canvas').boundingBox())!
-  await page.mouse.click(c.x + (year + 0.5 - 1800) * v.ppy - v.panX, c.y + 90)
+  await page.mouse.click((await board(page)).x + (year + 0.5 - 1800) * v.ppy - v.panX, (await board(page)).y)
 }
 
 test('guess the year: three grades of answer, a result, and a record that lasts', async ({ page }) => {
@@ -98,6 +102,25 @@ test('the event being asked about is not on the board until answered', async ({ 
   await poll(pixels).toBeLessThan(120)
   await page.getByRole('button', { name: /^Guess \d/ }).click()
   await poll(pixels).toBeGreaterThan(120)
+})
+
+test('quick taps across two questions are not taken for a double tap', async ({ page }) => {
+  await open(page)
+  await enter(page)
+  await page.getByRole('button', { name: /Guess the year/ }).click()
+  await settledView(page)
+  await page.getByRole('button', { name: /^Guess \d/ }).click()
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible()
+  const { ppy } = await view(page)
+  const c = await board(page)
+  const next = (await page.getByRole('button', { name: 'Next', exact: true }).boundingBox())!
+  const t0 = Date.now()
+  await page.mouse.click(c.x + 150, c.y)
+  await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2)
+  await page.mouse.click(c.x + 150, c.y)
+  test.skip(Date.now() - t0 > 250, 'machine too slow for this to be a double tap')
+  await page.waitForTimeout(100)
+  expect((await view(page)).ppy).toBeCloseTo(ppy, 5)
 })
 
 test('which came first: right and wrong answers both show the dates', async ({ page }) => {
