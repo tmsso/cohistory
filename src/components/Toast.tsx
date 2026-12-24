@@ -20,7 +20,7 @@ export function Toast() {
       {toast && (
         <div
           data-testid="toast"
-          className={`anim-rise pointer-events-auto flex items-center gap-2 rounded-xl border bg-panel py-1 pl-4 pr-1 text-[0.8125rem] text-ink shadow-2xl ${
+          className={`anim-rise pointer-events-auto mb-2 flex items-center gap-2 rounded-xl border bg-panel py-1 pl-4 pr-1 text-[0.8125rem] text-ink shadow-2xl ${
             toast.tone === 'error' ? 'border-[#CC6B61]' : 'border-line2'
           }`}
         >

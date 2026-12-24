@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
 import { Minimap } from './Minimap'
 import { useUiStore } from '../store/uiStore'
+import { useTimelineStore } from '../store/timelineStore'
+import { xToYear } from '../lib/scale'
 import { animateFit, zoomAround } from '../store/viewTween'
 import { t } from '../i18n'
 
 /** Frequent controls, kept at the bottom edge where a thumb can reach them. */
 export function Dock() {
   const openSheet = useUiStore((s) => s.openSheet)
+  const comparing = useUiStore((s) => s.compareYear !== null)
+  const setCompareYear = useUiStore((s) => s.setCompareYear)
   return (
     <nav
       aria-label={t('controls')}
@@ -26,6 +30,17 @@ export function Dock() {
         </DockButton>
         <DockButton label={t('jumpTitle')} onClick={() => openSheet('jump')}>
           <span className="text-xs font-semibold">{t('year')}</span>
+        </DockButton>
+        <DockButton
+          label={t('compareTitle')}
+          pressed={comparing}
+          onClick={() => {
+            const s = useTimelineStore.getState()
+            s.select(null)
+            setCompareYear(comparing ? null : Math.floor(xToYear(s.viewportWidth / 2, s.ppy, s.panX)))
+          }}
+        >
+          <span className="text-xs font-semibold">{t('compare')}</span>
         </DockButton>
       </div>
     </nav>

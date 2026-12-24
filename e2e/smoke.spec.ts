@@ -19,6 +19,12 @@ test('tapping an event opens its card; dismiss closes it', async ({ page }) => {
   await tapEvent(page, 'ev_gb_famine')
   const card = page.getByTestId('selection-card')
   await expect(card).toContainText('Great Famine')
+  // the card must not cover the event it describes
+  await poll(async () => {
+    const canvas = (await page.locator('canvas').boundingBox())!
+    const box = (await boxes(page)).find((b) => b.id === 'ev_gb_famine')!
+    return canvas.y + box.y + box.h < (await card.boundingBox())!.y
+  }).toBe(true)
   await card.getByRole('button', { name: 'Dismiss' }).click()
   await expect(card).toHaveCount(0)
 })

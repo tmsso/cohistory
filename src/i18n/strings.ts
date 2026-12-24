@@ -61,6 +61,17 @@ export const en = {
   mergeGo: 'Merge',
   mergeDone: 'Merged “{from}” into “{to}”',
   removeLane: 'Remove lane',
+  compare: 'Compare',
+  compareTitle: 'Compare one year across lanes',
+  compareHint: 'Tap or drag the marker',
+  previousYear: 'Previous year',
+  nextYear: 'Next year',
+  began: 'began',
+  ended: 'ended',
+  beganAndEnded: 'began and ended',
+  inProgress: 'in progress',
+  nothingRecorded: 'Nothing recorded:',
+  tipCompare: 'Compare shows one year across every lane',
   saveFailed: 'This browser is not letting cohistory save. Export your timeline to keep it.',
 } as const
 

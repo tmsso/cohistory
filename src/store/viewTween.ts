@@ -3,7 +3,9 @@
 // (drag, pinch, wheel) must call cancelTween() first.
 
 import { useTimelineStore } from './timelineStore'
-import { BASE_YEAR, clampPpy, fitView, xToYear } from '../lib/scale'
+import { BASE_YEAR, clampPpy, fitView, xToYear, yearToX } from '../lib/scale'
+import { eventEndYear, eventStartYear } from '../lib/time'
+import type { TimelineEvent } from '../types/timeline'
 
 interface View {
   ppy: number
@@ -67,4 +69,17 @@ export function jumpToYear(year: number): void {
   s.markTouched()
   const { ppy } = target ?? s
   animateView({ ppy, panX: (year + 0.5 - BASE_YEAR) * ppy - s.viewportWidth / 2 }, 280)
+}
+
+/** Select an event and bring it on screen, panning only if it is out of view. */
+export function revealEvent(e: TimelineEvent): void {
+  const s = useTimelineStore.getState()
+  s.select(e.id)
+  const x0 = yearToX(eventStartYear(e), s.ppy, s.panX)
+  const x1 = yearToX(eventEndYear(e), s.ppy, s.panX)
+  if (x1 < 24 || x0 > s.viewportWidth - 24) {
+    s.markTouched()
+    const mid = (eventStartYear(e) + eventEndYear(e)) / 2
+    animateView({ ppy: s.ppy, panX: (mid - BASE_YEAR) * s.ppy - s.viewportWidth / 2 }, 280)
+  }
 }
