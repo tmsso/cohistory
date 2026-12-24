@@ -17,6 +17,7 @@ export function MenuSheet() {
 
   return (
     <Sheet title={t('menu')} onClose={close}>
+      <MenuItem label={t('importLane')} hint={t('importLaneHint')} onClick={() => useUiStore.getState().openSheet('import')} />
       <Language />
       <TextSize />
       {install && (

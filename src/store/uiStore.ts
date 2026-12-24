@@ -11,7 +11,7 @@ export interface Toast {
   action?: { label: string; run: () => void }
 }
 
-export type Sheet = 'menu' | 'jump' | 'lane'
+export type Sheet = 'menu' | 'jump' | 'lane' | 'import'
 
 interface UiState {
   toast: Toast | null
@@ -22,6 +22,8 @@ interface UiState {
   editingLaneId: string | null
   /** the year being compared across lanes, or null when that mode is off */
   compareYear: number | null
+  /** lane that was just filled and should be scrolled into view */
+  revealLaneId: string | null
   /** height of the cards floating over the timeline */
   coveredHeight: number
   /** opens the browser's install prompt; null when it is not on offer */
@@ -35,6 +37,7 @@ interface UiState {
   editLaneTitle: (laneId: string | null) => void
   setCompareYear: (year: number | null) => void
   setCoveredHeight: (px: number) => void
+  revealLane: (laneId: string | null) => void
   closeSheet: () => void
   replayTips: () => void
 }
@@ -47,6 +50,7 @@ export const useUiStore = create<UiState>((set) => ({
   sheetLaneId: null,
   editingLaneId: null,
   compareYear: null,
+  revealLaneId: null,
   coveredHeight: 0,
   install: null,
   tipsReplay: 0,
@@ -59,6 +63,7 @@ export const useUiStore = create<UiState>((set) => ({
   editLaneTitle: (editingLaneId) => set({ editingLaneId }),
   setCompareYear: (compareYear) => set({ compareYear }),
   setCoveredHeight: (coveredHeight) => set({ coveredHeight }),
+  revealLane: (revealLaneId) => set({ revealLaneId }),
   closeSheet: () => set({ sheet: null }),
   replayTips: () => set((s) => ({ tipsReplay: s.tipsReplay + 1 })),
 }))

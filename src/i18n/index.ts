@@ -2,6 +2,7 @@ import { en, hu, type Params, type StringKey } from './strings'
 import { getLocale } from './locale'
 
 export { localize, type Locale, type Localized } from './locale'
+export type { StringKey } from './strings'
 
 /**
  * Look up a UI string and fill its {placeholders}. Not a hook: App re-renders
