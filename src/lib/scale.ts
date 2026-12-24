@@ -49,10 +49,23 @@ export function visibilityThreshold(ppy: number): number {
   return 0
 }
 
+/** The widest zoom at which an event of this importance is drawn at full strength. */
+export function zoomToShow(importance: number): number {
+  const needed = importance - FADE
+  if (needed >= LOD_CURVE[0][1]) return MIN_PPY
+  for (let i = 1; i < LOD_CURVE.length; i++) {
+    const [p0, v0] = LOD_CURVE[i - 1]
+    const [p1, v1] = LOD_CURVE[i]
+    if (needed >= v1) return p0 * Math.pow(p1 / p0, (v0 - needed) / (v0 - v1))
+  }
+  return LOD_CURVE[LOD_CURVE.length - 1][0]
+}
+
+const FADE = 10
+
 /** Soft fade for an event around the visibility threshold (0..1). */
 export function eventAlpha(importance: number, threshold: number): number {
-  const fade = 10
-  const a = (importance - (threshold - fade)) / (fade * 2)
+  const a = (importance - (threshold - FADE)) / (FADE * 2)
   return Math.min(1, Math.max(0, a))
 }
 

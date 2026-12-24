@@ -10,6 +10,7 @@ import { MenuSheet } from './components/MenuSheet'
 import { ImportSheet } from './components/ImportSheet'
 import { JumpSheet } from './components/JumpSheet'
 import { LaneSheet } from './components/LaneSheet'
+import { EventSheet } from './components/EventSheet'
 import { Dock } from './components/Dock'
 import { FloatingStack } from './components/FloatingStack'
 import { Onboarding } from './components/Onboarding'
@@ -23,6 +24,7 @@ export default function App() {
   const hydrated = useTimelineStore((s) => s.hydrated)
   const sheet = useUiStore((s) => s.sheet)
   const sheetLaneId = useUiStore((s) => s.sheetLaneId)
+  const sheetEventId = useUiStore((s) => s.sheetEventId)
   const playing = usePlayStore((s) => s.before !== null)
   const openSheet = useUiStore((s) => s.openSheet)
   const otherTab = useUiStore((s) => s.otherTab)
@@ -79,6 +81,7 @@ export default function App() {
       {sheet === 'jump' && <JumpSheet />}
       {sheet === 'import' && <ImportSheet />}
       {sheet === 'lane' && sheetLaneId && <LaneSheet laneId={sheetLaneId} />}
+      {sheet === 'event' && sheetEventId && <EventSheet key={sheetEventId} eventId={sheetEventId} />}
     </div>
   )
 }

@@ -35,6 +35,10 @@ test('switching to Hungarian translates every screen at once and persists', asyn
   await expect(page.getByTestId('selection-card')).toContainText('1848. ápr. 10.')
   expect(await leftovers(page)).toEqual([])
   await shot(page, 'hu-card')
+  await page.getByRole('button', { name: 'Szerkesztés', exact: true }).click()
+  await page.getByText('Időszak').click()
+  expect(await leftovers(page)).toEqual([])
+  await page.getByRole('button', { name: 'Bezárás' }).click()
   await page.getByRole('button', { name: 'Elvetés' }).click()
 
   await page.getByRole('button', { name: /Egy év összevetése/ }).click()
