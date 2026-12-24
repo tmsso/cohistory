@@ -8,7 +8,7 @@ import { canMerge, duplicateLane, mergeLanes, removeLane, splitLane, subtreeEven
 import { childrenOf } from '../lib/lanes'
 import { eventStartYear, formatHDate } from '../lib/time'
 import { categoryColor, resolveCategory } from '../categories'
-import { t } from '../i18n'
+import { localize, t } from '../i18n'
 import type { Lane, Timeline } from '../types/timeline'
 
 type Mode = 'actions' | 'split' | 'merge'
@@ -139,7 +139,7 @@ function Split({ lane, doc, close }: { lane: Lane; doc: Timeline; close: () => v
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: categoryColor(resolveCategory(e)) }}
               />
-              <span className="min-w-0 flex-1 text-sm">{e.title}</span>
+              <span className="min-w-0 flex-1 text-sm">{localize(e.title)}</span>
               <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                 {formatHDate(e.kind === 'point' ? e.date : e.start)}
               </span>

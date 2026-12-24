@@ -1,4 +1,5 @@
 import { categoryColors } from './theme'
+import { t, type Localized } from './i18n'
 
 export type Category =
   | 'war'
@@ -25,18 +26,7 @@ export const CATEGORIES: Category[] = [
   'general',
 ]
 
-export const CATEGORY_LABEL: Record<Category, string> = {
-  war: 'War & conflict',
-  revolution: 'Revolution',
-  politics: 'Politics',
-  treaty: 'Treaty & diplomacy',
-  disaster: 'Disaster',
-  science: 'Science & culture',
-  religion: 'Religion',
-  exploration: 'Exploration',
-  economy: 'Economy',
-  general: 'General',
-}
+export const categoryLabel = (c: Category): string => t(`cat_${c}`)
 
 export function categoryColor(c: Category): string {
   return categoryColors[c] ?? categoryColors.general
@@ -70,9 +60,10 @@ export function categoryFromP31(_p31?: string): Category | null {
 }
 
 /** Resolve a category: explicit field → Wikidata P31 hook → title inference. */
-export function resolveCategory(e: { category?: Category; title: string }): Category {
+export function resolveCategory(e: { category?: Category; title: Localized }): Category {
   if (e.category) return e.category
   const fromP31 = categoryFromP31()
   if (fromP31) return fromP31
-  return inferCategory(e.title)
+  // the keyword rules are English
+  return inferCategory(typeof e.title === 'string' ? e.title : (e.title.en ?? ''))
 }

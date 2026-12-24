@@ -6,7 +6,7 @@ import { useSettings } from '../store/settingsStore'
 import { AXIS_HEIGHT, computeEventBoxes, hitTest, type LaneRow } from '../render/geometry'
 import { cancelTween, zoomAround } from '../store/viewTween'
 import { drawTimeline } from '../render/draw'
-import { BASE_YEAR, clampPpy, xToYear, yearToX } from '../lib/scale'
+import { BASE_YEAR, clampPpy, visibilityThreshold, xToYear, yearToX } from '../lib/scale'
 
 const DRAG_THRESHOLD = 4
 const DOUBLE_TAP_MS = 280
@@ -32,6 +32,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const hoveredId = store((s) => s.hoveredId)
   const annotations = store((s) => s.annotations)
   const textScale = useSettings((s) => s.textScale)
+  const locale = useSettings((s) => s.locale)
   const compareYear = useUiStore((s) => s.compareYear)
 
   // Pointer handlers and draw() read the newest rows without being re-created.
@@ -75,7 +76,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   // Redraw on state change and once webfonts are ready.
   useEffect(() => {
     draw()
-  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, annotations, textScale, draw])
+  }, [doc, ppy, panX, rows, selectedId, hoveredId, compareYear, annotations, textScale, locale, draw])
   useEffect(() => {
     let alive = true
     document.fonts.ready.then(() => {
@@ -195,7 +196,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
       const p = toCanvas(e.clientX, e.clientY)
       const s = store.getState()
       const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
-      const hit = hitTest(boxes, p.x, p.y)
+      const hit = hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
       s.setHovered(hit ? hit.event.id : null)
     }
   }, [])
@@ -239,7 +240,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
           return
         }
         const boxes = computeEventBoxes(s.doc, rowsRef.current, s.ppy, s.panX)
-        const hit = hitTest(boxes, p.x, p.y)
+        const hit = hitTest(boxes, p.x, p.y, visibilityThreshold(s.ppy))
         s.select(hit ? hit.event.id : null)
       }
     },

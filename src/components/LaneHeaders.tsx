@@ -213,7 +213,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
               {expandable ? (
                 <button
                   type="button"
-                  aria-label={`Expand ${lane.title}`}
+                  aria-label={t('expandLane', { title: lane.title })}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => expandLane(lane.id)}
                   className="-ml-3 flex w-11 shrink-0 items-center justify-end pr-2.5 text-[0.75rem] text-ink-muted transition-colors hover:text-ink"
@@ -245,7 +245,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
             >
               <button
                 type="button"
-                aria-label={`Collapse ${laneTitle(seg.parentId)}`}
+                aria-label={t('collapseLane', { title: laneTitle(seg.parentId) })}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => collapseLane(seg.parentId)}
                 className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-hidden pt-1.5 text-accent transition-colors hover:bg-line/40"
@@ -260,7 +260,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
               </button>
               {height >= 88 && <button
                 type="button"
-                aria-label={`Add sub-lane to ${laneTitle(seg.parentId)}`}
+                aria-label={t('addSubLaneTo', { title: laneTitle(seg.parentId) })}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => startAdd(seg.parentId)}
                 className="flex h-11 shrink-0 items-center justify-center border-t border-line text-lg leading-none text-ink-faint transition-colors hover:bg-line/40 hover:text-ink"
@@ -298,7 +298,7 @@ export function LaneHeaders({ rows }: { rows: LaneRow[] }) {
         onClick={() => startAdd()}
         className="flex h-11 w-full items-center gap-1.5 border-b border-line px-3 text-[0.75rem] font-medium text-ink-muted transition-colors hover:bg-line/40 hover:text-ink"
       >
-        <span className="text-base leading-none">+</span> Add lane
+        <span className="text-base leading-none">+</span> {t('addLane')}
       </button>
     </div>
   )

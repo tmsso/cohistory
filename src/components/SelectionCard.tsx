@@ -3,8 +3,8 @@ import { formatHDate } from '../lib/time'
 import { AnnotationEditor } from './AnnotationEditor'
 import { usePresence } from '../lib/usePresence'
 import { webSearchUrl, wikipediaSearchUrl } from '../lib/links'
-import { t } from '../i18n'
-import { CATEGORY_LABEL, categoryColor, resolveCategory } from '../categories'
+import { localize, t } from '../i18n'
+import { categoryLabel, categoryColor, resolveCategory } from '../categories'
 
 /** DOM overlay card for the currently-selected event (DESIGN.md §5). */
 export function SelectionCard() {
@@ -21,6 +21,7 @@ export function SelectionCard() {
 
   const lane = doc.lanes.find((l) => l.id === ev.laneId)
   const category = resolveCategory(ev)
+  const title = localize(ev.title)
   const when =
     ev.kind === 'point'
       ? formatHDate(ev.date)
@@ -37,26 +38,26 @@ export function SelectionCard() {
             <span className="text-ink-faint">·</span>
             <span className="tabular-nums text-ink-faint normal-case">{when}</span>
           </div>
-          <h2 className="mt-1 text-[0.9375rem] font-semibold leading-tight text-ink">{ev.title}</h2>
+          <h2 className="mt-1 text-[0.9375rem] font-semibold leading-tight text-ink">{title}</h2>
           <div className="mt-2 flex items-center gap-2 text-[0.6875rem] text-ink-faint">
             <span className="inline-flex items-center gap-1.5 rounded-md bg-line px-1.5 py-0.5 font-medium text-ink-muted">
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: categoryColor(category) }}
               />
-              {CATEGORY_LABEL[category]}
+              {categoryLabel(category)}
             </span>
             <span className="rounded-md bg-line px-1.5 py-0.5 font-medium text-ink-muted">
-              {ev.kind}
+              {ev.kind === 'point' ? t('kindPoint') : t('kindSpan')}
             </span>
-            <span className="tabular-nums">importance {ev.importance}</span>
+            <span className="tabular-nums">{t('importance', { n: ev.importance })}</span>
           </div>
           <AnnotationEditor key={ev.id} eventId={ev.id} />
           <div className="-mb-2 -ml-2 flex text-xs">
             <a className={link} href={wikipediaSearchUrl(ev.title)} target="_blank" rel="noreferrer">
               {t('learnMore')} <span aria-hidden>↗</span>
             </a>
-            <a className={link} href={webSearchUrl(ev, ev.title)} target="_blank" rel="noreferrer">
+            <a className={link} href={webSearchUrl(ev, title)} target="_blank" rel="noreferrer">
               {t('webSearch')} <span aria-hidden>↗</span>
             </a>
           </div>
@@ -64,7 +65,7 @@ export function SelectionCard() {
         <button
           type="button"
           onClick={() => select(null)}
-          aria-label="Dismiss"
+          aria-label={t('dismiss')}
           className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-line hover:text-ink"
         >
           ✕

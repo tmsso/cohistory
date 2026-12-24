@@ -1,7 +1,7 @@
 import type { Lane, Timeline, TimelineEvent } from '../types/timeline'
 import { eventEndYear, eventStartYear } from '../lib/time'
 import { subtreeIds, visibleLanes } from '../lib/lanes'
-import { yearToX } from '../lib/scale'
+import { eventAlpha, yearToX } from '../lib/scale'
 import { layout } from '../theme'
 import { resolveCategory, type Category } from '../categories'
 
@@ -219,14 +219,27 @@ export function spanIconLayout(b: EventBox): SpanIcon {
   return { show, cx, cy: b.centerY, r, labelStart: show ? cx + r + 6 : Math.max(b.x, 0) + 8 }
 }
 
-/** Topmost-drawn box under a point, with touch padding. */
-export function hitTest(boxes: EventBox[], px: number, py: number): EventBox | null {
+/**
+ * The event a tap means: the closest marker within touch padding, not merely the
+ * topmost, since neighbouring dots' padded areas overlap. Events that the zoom
+ * level hides cannot be hit.
+ */
+export function hitTest(boxes: EventBox[], px: number, py: number, threshold = 0): EventBox | null {
   const pad = 8
-  for (let i = boxes.length - 1; i >= 0; i--) {
-    const b = boxes[i]
-    if (px >= b.x - pad && px <= b.x + b.w + pad && py >= b.y - pad && py <= b.y + b.h + pad) {
-      return b
+  let best: EventBox | null = null
+  let bestScore = Infinity
+  for (const b of boxes) {
+    if (eventAlpha(b.event.importance, threshold) <= 0.02) continue
+    const dx = Math.max(b.x - px, 0, px - (b.x + b.w))
+    const dy = Math.max(b.y - py, 0, py - (b.y + b.h))
+    if (dx > pad || dy > pad) continue
+    // Distance to the shape first; inside overlapping shapes, the nearer centre.
+    const toCentre = Math.hypot(px - (b.x + b.w / 2), py - b.centerY)
+    const score = Math.hypot(dx, dy) * 1000 + toCentre
+    if (score <= bestScore) {
+      best = b
+      bestScore = score
     }
   }
-  return null
+  return best
 }

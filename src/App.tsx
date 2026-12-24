@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useTimelineStore } from './store/timelineStore'
+import { useSettings } from './store/settingsStore'
 import { useUiStore } from './store/uiStore'
 import { boot } from './lib/persistence'
 import { t } from './i18n'
@@ -13,6 +14,8 @@ import { Onboarding } from './components/Onboarding'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 
 export default function App() {
+  // No component below is memoised, so subscribing here re-renders every string.
+  useSettings((s) => s.locale)
   const title = useTimelineStore((s) => s.doc.title)
   const hydrated = useTimelineStore((s) => s.hydrated)
   const sheet = useUiStore((s) => s.sheet)

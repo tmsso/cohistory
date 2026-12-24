@@ -6,6 +6,7 @@
 import type { HDate, Lane, LaneKind, Precision, Timeline, TimelineEvent } from '../types/timeline'
 import { CATEGORIES, type Category } from '../categories'
 import { EMOJI, MAX_NOTE, type Annotation } from '../types/annotations'
+import { LOCALES, type Locale, type Localized } from '../i18n/locale'
 import { clampPpy } from './scale'
 import { toFractionalYear } from './time'
 
@@ -50,6 +51,14 @@ function str(v: unknown, what: string): string {
   if (typeof v !== 'string' || v === '') throw new Invalid(`${what} is missing`)
   return v
 }
+function parseText(v: unknown, what: string): Localized {
+  if (typeof v === 'string') return str(v, what)
+  const o = obj(v, what)
+  const out: Partial<Record<Locale, string>> = {}
+  for (const l of LOCALES) if (typeof o[l] === 'string' && o[l] !== '') out[l] = o[l]
+  if (Object.keys(out).length === 0) throw new Invalid(`${what} is missing`)
+  return out
+}
 function num(v: unknown, what: string): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Invalid(`${what} is not a number`)
   return v
@@ -89,7 +98,7 @@ function parseEvent(v: unknown): TimelineEvent {
   const base = {
     id,
     laneId: str(o.laneId, `the lane of ${what}`),
-    title: str(o.title, `the title of ${what}`),
+    title: parseText(o.title, `the title of ${what}`),
     importance: Math.min(100, Math.max(0, num(o.importance, `the importance of ${what}`))),
     // an unknown category (e.g. from a hand-edited file) falls back to inference
     ...(CATEGORIES.includes(o.category as Category) ? { category: o.category as Category } : {}),
