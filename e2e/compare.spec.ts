@@ -68,6 +68,19 @@ test('an entry opens its event; dismissing returns to the summary; exit restores
   await expect(page.getByTestId('selection-card')).toContainText('Second Republic')
 })
 
+test('a quick tap right after leaving the mode is not taken for a double tap', async ({ page }) => {
+  await start(page)
+  const c = (await page.locator('canvas').boundingBox())!
+  const b = (await page.getByRole('button', { name: /Compare one year/ }).boundingBox())!
+  const { ppy } = await view(page)
+  const t0 = Date.now()
+  await page.mouse.click(c.x + 150, c.y + 90)
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+  await page.mouse.click(c.x + 150, c.y + 90)
+  test.skip(Date.now() - t0 > 250, 'machine too slow for this to be a double tap')
+  expect((await view(page)).ppy).toBe(ppy)
+})
+
 test('an entry outside the current view is brought on screen', async ({ page }) => {
   await start(page)
   await page.getByRole('button', { name: 'Expand Habsburg Empire' }).click()

@@ -23,7 +23,7 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const pinchRef = useRef<{ startDist: number; startPpy: number; anchorYear: number } | null>(null)
   /** true while the compare-year cursor is being dragged */
   const scrubbing = useRef(false)
-  const lastTap = useRef<{ t: number; x: number; y: number }>({ t: 0, x: 0, y: 0 })
+  const lastTap = useRef({ t: 0, x: 0, y: 0, comparing: false })
 
   const doc = store((s) => s.doc)
   const ppy = store((s) => s.ppy)
@@ -227,14 +227,17 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
         const p = toCanvas(e.clientX, e.clientY)
         const now = performance.now()
         const lt = lastTap.current
-        if (now - lt.t < DOUBLE_TAP_MS && Math.hypot(p.x - lt.x, p.y - lt.y) < 28) {
-          lastTap.current = { t: 0, x: 0, y: 0 }
+        const comparing = useUiStore.getState().compareYear !== null
+        // Taps before and after switching modes mean different things: not a double tap.
+        const sameSpot = Math.hypot(p.x - lt.x, p.y - lt.y) < 28 && lt.comparing === comparing
+        if (now - lt.t < DOUBLE_TAP_MS && sameSpot) {
+          lastTap.current = { t: 0, x: 0, y: 0, comparing }
           zoomAround(1.9, p.x)
           return
         }
-        lastTap.current = { t: now, x: p.x, y: p.y }
+        lastTap.current = { t: now, x: p.x, y: p.y, comparing }
         const s = store.getState()
-        if (useUiStore.getState().compareYear !== null) {
+        if (comparing) {
           s.select(null)
           scrubTo(p.x)
           return
