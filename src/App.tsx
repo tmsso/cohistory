@@ -1,11 +1,24 @@
+import { useEffect } from 'react'
 import { useTimelineStore } from './store/timelineStore'
+import { useUiStore } from './store/uiStore'
+import { boot } from './lib/persistence'
+import { t } from './i18n'
 import { TimelineView } from './components/TimelineView'
 import { SelectionCard } from './components/SelectionCard'
+import { MenuSheet } from './components/MenuSheet'
+import { Toast } from './components/Toast'
 
 export default function App() {
   const title = useTimelineStore((s) => s.doc.title)
   const zoomBy = useTimelineStore((s) => s.zoomBy)
   const fitTo = useTimelineStore((s) => s.fitTo)
+  const hydrated = useTimelineStore((s) => s.hydrated)
+  const sheet = useUiStore((s) => s.sheet)
+  const openSheet = useUiStore((s) => s.openSheet)
+
+  useEffect(() => {
+    void boot()
+  }, [])
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface text-ink">
@@ -33,14 +46,23 @@ export default function App() {
           >
             FIT
           </button>
+          <ToolButton label={t('menu')} onClick={() => openSheet('menu')}>
+            ⋯
+          </ToolButton>
         </div>
       </header>
 
       <main className="min-h-0 flex-1">
-        <TimelineView />
+        {/* Mounted only once hydrated: the first resize auto-fits the view, which
+            would otherwise overwrite the saved one. */}
+        {hydrated ? <TimelineView /> : <p className="p-4 text-sm text-ink-muted">{t('loading')}</p>}
       </main>
 
       <SelectionCard />
+      <div className="pointer-events-none fixed inset-x-3 bottom-3 z-30">
+        <Toast />
+      </div>
+      {sheet === 'menu' && <MenuSheet />}
     </div>
   )
 }

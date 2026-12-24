@@ -3,9 +3,12 @@ import type { Lane, Timeline } from '../types/timeline'
 import { BASE_YEAR, clampPpy, DEFAULT_PPY, fitView, xToYear } from '../lib/scale'
 import { childrenOf, subtreeIds, visibleLanes } from '../lib/lanes'
 import { demo1848 } from '../data/demo1848'
+import type { Envelope } from '../lib/schema'
 
 interface TimelineState {
   doc: Timeline
+  /** false until the saved timeline has been read from storage */
+  hydrated: boolean
   /** pixels per year (horizontal zoom) */
   ppy: number
   /** horizontal pan offset in content pixels */
@@ -21,6 +24,8 @@ interface TimelineState {
   selectedId: string | null
   hoveredId: string | null
 
+  /** Replace document and view, from storage or an imported file. */
+  hydrate: (saved: Envelope) => void
   setView: (ppy: number, panX: number) => void
   setPanX: (panX: number) => void
   markTouched: () => void
@@ -42,6 +47,7 @@ interface TimelineState {
 
 export const useTimelineStore = create<TimelineState>((set) => ({
   doc: demo1848,
+  hydrated: false,
   ppy: DEFAULT_PPY,
   panX: 0,
   viewportWidth: 0,
@@ -50,6 +56,21 @@ export const useTimelineStore = create<TimelineState>((set) => ({
   expandedLaneIds: [],
   selectedId: null,
   hoveredId: null,
+
+  hydrate: ({ doc, view }) =>
+    set((s) => {
+      // An untouched view re-fits to this screen; a touched one is restored exactly.
+      const fitted = !view.userTouched && s.viewportWidth > 0 ? fitView(s.viewportWidth, doc) : view
+      return {
+        doc,
+        ppy: fitted.ppy,
+        panX: fitted.panX,
+        expandedLaneIds: view.expandedLaneIds,
+        userTouched: view.userTouched,
+        selectedId: null,
+        hoveredId: null,
+      }
+    }),
 
   setView: (ppy, panX) => set({ ppy: clampPpy(ppy), panX }),
   setPanX: (panX) => set({ panX }),
