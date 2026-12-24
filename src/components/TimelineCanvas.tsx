@@ -39,6 +39,11 @@ export function TimelineCanvas({ rows }: { rows: LaneRow[] }) {
   const question = usePlayStore((s) => s.questions[s.round])
   const answer = usePlayStore((s) => s.answer)
 
+  // The last tap of one question and the first of the next are not a double tap.
+  useEffect(() => {
+    lastTap.current.t = 0
+  }, [question, answer])
+
   // Pointer handlers and draw() read the newest rows without being re-created.
   const rowsRef = useRef(rows)
   useLayoutEffect(() => {
