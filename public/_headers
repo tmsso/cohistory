@@ -1,0 +1,11 @@
+# Sent by Cloudflare with every file, and by `vite preview`, so the browser tests
+# run under the same rules. A new outside service must be added to connect-src.
+/*
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://query.wikidata.org https://www.wikidata.org; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# These names change with their content.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
