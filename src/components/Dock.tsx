@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react'
+import { Minimap } from './Minimap'
+import { useUiStore } from '../store/uiStore'
+import { animateFit, zoomAround } from '../store/viewTween'
+import { t } from '../i18n'
+
+/** Frequent controls, kept at the bottom edge where a thumb can reach them. */
+export function Dock() {
+  const openSheet = useUiStore((s) => s.openSheet)
+  return (
+    <nav
+      aria-label={t('controls')}
+      data-testid="dock"
+      className="flex shrink-0 flex-col gap-1 border-t border-line bg-panel px-3 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1 sm:flex-row-reverse sm:items-center sm:gap-4"
+    >
+      <Minimap />
+      <div className="flex items-center gap-1.5">
+        <DockButton label={t('zoomOut')} onClick={() => zoomAround(1 / 1.6)}>
+          −
+        </DockButton>
+        <DockButton label={t('zoomIn')} onClick={() => zoomAround(1.6)}>
+          +
+        </DockButton>
+        <DockButton label={t('fitHint')} testId="fit" onClick={animateFit}>
+          <span className="text-xs font-semibold">{t('fit')}</span>
+        </DockButton>
+        <DockButton label={t('jumpTitle')} onClick={() => openSheet('jump')}>
+          <span className="text-xs font-semibold">{t('year')}</span>
+        </DockButton>
+      </div>
+    </nav>
+  )
+}
+
+export function DockButton({
+  label,
+  onClick,
+  testId,
+  pressed,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  testId?: string
+  pressed?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      title={label}
+      data-testid={testId}
+      onClick={onClick}
+      className={`flex h-11 min-w-11 flex-1 items-center justify-center rounded-lg border px-2.5 text-lg leading-none transition-colors sm:flex-none ${
+        pressed
+          ? 'border-accent bg-accent/15 text-accent'
+          : 'border-line bg-surface text-ink-muted hover:border-line2 hover:text-ink active:bg-line'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}

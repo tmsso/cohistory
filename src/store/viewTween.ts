@@ -15,6 +15,8 @@ let target: View | null = null
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+export const isAnimating = () => target !== null
+
 export function cancelTween(): void {
   if (frame !== null) cancelAnimationFrame(frame)
   frame = null
@@ -57,4 +59,12 @@ export function animateFit(): void {
   const s = useTimelineStore.getState()
   animateView(fitView(s.viewportWidth, s.doc), 320)
   useTimelineStore.setState({ userTouched: false })
+}
+
+/** Centre the middle of a year at the current zoom. */
+export function jumpToYear(year: number): void {
+  const s = useTimelineStore.getState()
+  s.markTouched()
+  const { ppy } = target ?? s
+  animateView({ ppy, panX: (year + 0.5 - BASE_YEAR) * ppy - s.viewportWidth / 2 }, 280)
 }

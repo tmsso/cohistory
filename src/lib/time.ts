@@ -27,6 +27,11 @@ export function eventEndYear(e: TimelineEvent): number {
   return toFractionalYear(e.kind === 'point' ? e.date : e.end)
 }
 
+/** Astronomical year for a calendar year and era (there is no year 0: 1 BCE → 0). */
+export function toAstronomical(year: number, bce: boolean): number {
+  return bce ? 1 - year : year
+}
+
 /** Format an integer year for axis labels (handles BCE). */
 export function formatYear(year: number): string {
   const y = Math.round(year)

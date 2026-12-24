@@ -27,6 +27,17 @@ export const en = {
   tipReorder: 'Hold a lane title to reorder',
   learnMore: 'Wikipedia',
   webSearch: 'Web search',
+  controls: 'Timeline controls',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  fit: 'Fit',
+  fitHint: 'Fit all events',
+  year: 'Year',
+  jumpTitle: 'Jump to a year',
+  go: 'Go',
+  ce: 'CE',
+  bce: 'BCE',
+  minimap: 'Overview: position in time',
   saveFailed: 'This browser is not letting cohistory save. Export your timeline to keep it.',
 } as const
 

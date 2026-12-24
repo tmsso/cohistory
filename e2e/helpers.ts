@@ -48,16 +48,8 @@ export const view = (page: Page) =>
 
 /** Wait until view animations have stopped, then return the view. */
 export async function settledView(page: Page) {
-  let last = await view(page)
-  await expect
-    .poll(async () => {
-      const now = await view(page)
-      const still = now.ppy === last.ppy && now.panX === last.panX
-      last = now
-      return still
-    }, { intervals: [60] })
-    .toBe(true)
-  return last
+  await expect.poll(() => page.evaluate(() => window.__cohistory!.isAnimating()), { intervals: [50] }).toBe(false)
+  return view(page)
 }
 
 export const getDoc = (page: Page) => page.evaluate(() => window.__cohistory!.store.getState().doc)

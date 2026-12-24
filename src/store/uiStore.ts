@@ -9,7 +9,7 @@ export interface Toast {
   action?: { label: string; run: () => void }
 }
 
-export type Sheet = 'menu'
+export type Sheet = 'menu' | 'jump'
 
 interface UiState {
   toast: Toast | null
