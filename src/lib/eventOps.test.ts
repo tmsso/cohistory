@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setLocale } from '../i18n/locale'
 import type { LaneSource, Timeline, TimelineEvent } from '../types/timeline'
 import { dateInput, daysInMonth, readDate } from './dateInput'
-import { deleteEvent, importanceFor, levelOf, LEVELS, replaceEvent, retext, type Level } from './eventOps'
-import { addImportedLane, updateImportedLane } from './importLane'
+import { addEvent, deleteEvent, importanceFor, levelOf, LEVELS, replaceEvent, retext, type Level } from './eventOps'
+import { addLane, updateImportedLane } from './importLane'
 import { splitLane } from './laneOps'
 import { parseEnvelope } from './schema'
 import { eventAlpha, visibilityThreshold, zoomToShow } from './scale'
@@ -15,7 +15,7 @@ const source: LaneSource = { source: 'wikidata', id: 'Q17', from: 1600, to: 1900
 const imported = (id: string, qid: string, title = qid): TimelineEvent => ({
   id, laneId: '', title: { en: title }, importance: 57, kind: 'point', date: { year: 1700 }, sourceRef: { source: 'wikidata', id: qid },
 })
-const doc = addImportedLane(demo1848, { id: 'jp', title: 'Japan', kind: 'region', source }, [imported('a', 'Q1'), imported('b', 'Q2')])
+const doc = addLane(demo1848, { id: 'jp', title: 'Japan', kind: 'region', source }, [imported('a', 'Q1'), imported('b', 'Q2')])
 const get = (d: Timeline, id: string) => d.events.find((e) => e.id === id)
 const update = (d: Timeline) => updateImportedLane(d, 'jp', { ...source, pages: 2 }, [imported('x', 'Q1', 'New'), imported('y', 'Q2', 'New')])
 
@@ -54,6 +54,16 @@ describe('hand edits and updates from the source', () => {
     const e = get(doc, 'a')!
     const reordered = Object.fromEntries(Object.entries(e).reverse()) as unknown as TimelineEvent
     expect(replaceEvent(doc, reordered)).toBe(doc)
+  })
+})
+
+describe('adding', () => {
+  it('puts the event on an existing lane, or on a new one at the bottom', () => {
+    const e = { ...imported('n', 'Q9'), laneId: 'lane_india' }
+    expect(addEvent(demo1848, e).lanes).toBe(demo1848.lanes)
+    const after = addEvent(demo1848, { ...e, laneId: 'fresh' }, 'Mine')
+    expect(after.lanes.at(-1)).toMatchObject({ id: 'fresh', title: 'Mine', parentId: null })
+    expect(after.events.at(-1)!.laneId).toBe('fresh')
   })
 })
 

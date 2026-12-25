@@ -18,8 +18,10 @@ interface UiState {
   sheet: Sheet | null
   /** the lane the 'lane' sheet is about */
   sheetLaneId: string | null
-  /** the event the 'event' sheet is about */
+  /** the event the 'event' sheet is about; null for a new one */
   sheetEventId: string | null
+  /** lane a new event starts on, if one was chosen */
+  newEventLaneId: string | null
   /** lane whose title is being typed in place, right after it was added */
   editingLaneId: string | null
   /** the year being compared across lanes, or null when that mode is off */
@@ -39,6 +41,7 @@ interface UiState {
   openSheet: (sheet: Sheet) => void
   openLaneSheet: (laneId: string) => void
   openEventSheet: (eventId: string) => void
+  openNewEvent: (laneId?: string) => void
   editLaneTitle: (laneId: string | null) => void
   setCompareYear: (year: number | null) => void
   setCoveredHeight: (px: number) => void
@@ -54,6 +57,7 @@ export const useUiStore = create<UiState>((set) => ({
   sheet: null,
   sheetLaneId: null,
   sheetEventId: null,
+  newEventLaneId: null,
   editingLaneId: null,
   compareYear: null,
   revealLaneId: null,
@@ -68,6 +72,7 @@ export const useUiStore = create<UiState>((set) => ({
   openSheet: (sheet) => set({ sheet }),
   openLaneSheet: (sheetLaneId) => set({ sheet: 'lane', sheetLaneId }),
   openEventSheet: (sheetEventId) => set({ sheet: 'event', sheetEventId }),
+  openNewEvent: (laneId) => set({ sheet: 'event', sheetEventId: null, newEventLaneId: laneId ?? null }),
   editLaneTitle: (editingLaneId) => set({ editingLaneId }),
   setCompareYear: (compareYear) => set({ compareYear }),
   setCoveredHeight: (coveredHeight) => set({ coveredHeight }),

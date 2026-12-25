@@ -41,14 +41,23 @@ test('text size scales labels and canvas, and persists', async ({ page }) => {
   expect(await height()).toBeCloseTo(h * 1.3, 1)
   expect(await pixels()).not.toBe(px)
   await shot(page, 'largest-text')
-  const clipped = await page.evaluate(() =>
+  const clippedLabels = () => page.evaluate(() =>
     [...document.querySelectorAll('[data-testid=lane-title], [data-testid=dock] button')]
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
       .map((el) => el.textContent),
   )
-  expect(clipped, 'text wider than its box').toEqual([])
+  const dockFits = () => page.getByTestId('dock').evaluate((el) => el.scrollWidth <= el.clientWidth)
+  expect(await clippedLabels(), 'text wider than its box').toEqual([])
+  expect(await dockFits()).toBe(true)
   await open(page)
   expect(await height()).toBeCloseTo(h * 1.3, 1)
+  // Hungarian words are longer
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('radio', { name: 'Magyar' }).check({ force: true })
+  await page.getByRole('button', { name: 'Bezárás' }).click()
+  expect(await clippedLabels(), 'Hungarian text wider than its box').toEqual([])
+  expect(await dockFits()).toBe(true)
+  await shot(page, 'hu-largest-dock')
 })
 
 test('nothing sits under a notch or home indicator', async ({ page }) => {

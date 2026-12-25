@@ -17,10 +17,10 @@ export function Dock() {
     <nav
       aria-label={t('controls')}
       data-testid="dock"
-      className="flex shrink-0 flex-col gap-1 border-t border-line bg-panel px-3 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1 sm:flex-row-reverse sm:items-center sm:gap-4"
+      className="flex shrink-0 flex-col gap-1 border-t border-line bg-panel px-2 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1 sm:flex-row-reverse sm:items-center sm:gap-4 sm:px-3"
     >
       <Minimap />
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1 sm:gap-1.5">
         <DockButton label={t('zoomOut')} onClick={() => zoomAround(1 / 1.6)}>
           −
         </DockButton>
@@ -32,6 +32,9 @@ export function Dock() {
         </DockButton>
         {!playing && (
           <>
+            <DockButton label={t('addEvent')} testId="add-event" onClick={() => useUiStore.getState().openNewEvent()}>
+              <span className="text-xs font-semibold">{t('add')}</span>
+            </DockButton>
             <DockButton label={t('jumpTitle')} onClick={() => openSheet('jump')}>
               <span className="text-xs font-semibold">{t('year')}</span>
             </DockButton>
@@ -74,7 +77,8 @@ export function DockButton({
       title={label}
       data-testid={testId}
       onClick={onClick}
-      className={`flex h-11 min-w-11 flex-auto items-center justify-center rounded-lg border px-1.5 sm:px-3 text-lg leading-none transition-colors sm:flex-none ${
+      // px, not rem: at the largest text size six buttons only just fit a phone
+      className={`flex h-11 min-w-[44px] flex-auto items-center justify-center rounded-lg border px-1.5 sm:px-3 text-lg leading-none transition-colors sm:flex-none ${
         pressed
           ? 'border-accent bg-accent/15 text-accent'
           : 'border-line bg-surface text-ink-muted hover:border-line2 hover:text-ink active:bg-line'

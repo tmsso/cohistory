@@ -8,27 +8,51 @@ import { withUndo } from '../store/undo'
 import { revealEvent } from '../store/viewTween'
 import { CATEGORIES, categoryLabel, resolveCategory, type Category } from '../categories'
 import { dateInput, readDate } from '../lib/dateInput'
-import { deleteEvent, importanceFor, levelOf, LEVELS, replaceEvent, retext, type Level } from '../lib/eventOps'
-import { childrenOf } from '../lib/lanes'
+import { addEvent, deleteEvent, importanceFor, levelOf, LEVELS, replaceEvent, retext, type Level } from '../lib/eventOps'
+import { newId } from '../lib/laneOps'
+import { childrenOf, subtreeIds, visibleLanes } from '../lib/lanes'
+import { xToYear, zoomToShow } from '../lib/scale'
 import { toFractionalYear } from '../lib/time'
 import { localize, t } from '../i18n'
 import type { TimelineEvent } from '../types/timeline'
 
 const MAX_TITLE = 120
+/** Choice in the lane list that makes one. */
+const NEW_LANE = ''
 const MAX_DESCRIPTION = 300
 const LEVEL_LABEL = { major: 'levelMajor', normal: 'levelNormal', detail: 'levelDetail' } as const
 
-/** Change or delete one event. */
-export function EventSheet({ eventId }: { eventId: string }) {
-  const event = useTimelineStore((s) => s.doc.events.find((e) => e.id === eventId))
-  return event ? <EventForm event={event} /> : null
+/** Add an event, or change or delete one. */
+export function EventSheet({ eventId }: { eventId: string | null }) {
+  const saved = useTimelineStore((s) => s.doc.events.find((e) => e.id === eventId))
+  const [blank] = useState(blankEvent)
+  if (eventId === null) return <EventForm event={blank} isNew />
+  return saved ? <EventForm event={saved} /> : null
 }
 
-function EventForm({ event }: { event: TimelineEvent }) {
+/** Where a new event starts out: on the lane and in the year being looked at. */
+function blankEvent(): TimelineEvent {
+  const { doc, selectedId, ppy, panX, viewportWidth } = useTimelineStore.getState()
+  const { newEventLaneId, compareYear } = useUiStore.getState()
+  const near = doc.events.find((e) => e.id === selectedId)?.laneId
+  const middle = Math.floor(xToYear(viewportWidth / 2, ppy, panX))
+  return {
+    id: newId('ev'),
+    laneId: newEventLaneId ?? near ?? childrenOf(doc, null)[0]?.id ?? NEW_LANE,
+    title: '',
+    // The usual step, unless that would make it vanish at the present zoom.
+    importance: zoomToShow(LEVELS.normal) <= ppy ? LEVELS.normal : LEVELS.major,
+    kind: 'point',
+    date: { year: Math.max(-9998, Math.min(9999, compareYear ?? middle)) },
+  }
+}
+
+function EventForm({ event, isNew = false }: { event: TimelineEvent; isNew?: boolean }) {
   const doc = useTimelineStore((s) => s.doc)
   const close = useUiStore((s) => s.closeSheet)
   const [title, setTitle] = useState(() => localize(event.title))
   const [laneId, setLaneId] = useState(event.laneId)
+  const [laneName, setLaneName] = useState('')
   const [kind, setKind] = useState(event.kind)
   const [start, setStart] = useState(() => dateInput(event.kind === 'point' ? event.date : event.start))
   const [end, setEnd] = useState(() => dateInput(event.kind === 'point' ? event.date : event.end))
@@ -65,9 +89,19 @@ function EventForm({ event }: { event: TimelineEvent }) {
   const save = () => {
     if (!result) return
     const { setDoc } = useTimelineStore.getState()
-    withUndo(t('eventSaved', { title: localize(result.title) }), () => setDoc(replaceEvent(doc, result)), { movesView: true })
+    const newLane = laneId === NEW_LANE
+    const event = newLane ? { ...result, laneId: newId('lane') } : result
+    const after = isNew || newLane
+      ? addEvent(isNew ? doc : deleteEvent(doc, event.id), event, newLane ? laneName.trim() || t('newLane') : undefined)
+      : replaceEvent(doc, event)
+    withUndo(t(isNew ? 'eventAdded' : 'eventSaved', { title: localize(event.title) }), () => setDoc(after), { movesView: true })
     close()
-    revealEvent(result, { zoomIn: true })
+    // The row on screen may be that of a collapsed parent.
+    const row = visibleLanes(after, useTimelineStore.getState().expandedLaneIds).find(
+      (l) => l.lane.id === event.laneId || (!l.own && subtreeIds(after, l.lane.id).includes(event.laneId)),
+    )
+    if (row) useUiStore.getState().revealLane(row.lane.id)
+    revealEvent(event, { zoomIn: true })
   }
   const remove = () => {
     const { setDoc } = useTimelineStore.getState()
@@ -81,7 +115,7 @@ function EventForm({ event }: { event: TimelineEvent }) {
   ])
 
   return (
-    <Sheet title={t('editEvent')} onClose={close} keepOpen>
+    <Sheet title={t(isNew ? 'addEvent' : 'editEvent')} onClose={close} keepOpen>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -89,7 +123,7 @@ function EventForm({ event }: { event: TimelineEvent }) {
         }}
       >
         <Field label={t('eventTitle')}>
-          <input value={title} maxLength={MAX_TITLE} autoComplete="off" onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+          <input autoFocus={isNew} value={title} maxLength={MAX_TITLE} autoComplete="off" onChange={(e) => setTitle(e.target.value)} className={inputClass} />
         </Field>
         <Choice
           label={t('eventKind')}
@@ -112,8 +146,14 @@ function EventForm({ event }: { event: TimelineEvent }) {
                 {l.label}
               </option>
             ))}
+            <option value={NEW_LANE}>{t('newLane')}</option>
           </select>
         </Field>
+        {laneId === NEW_LANE && (
+          <Field label={t('newLaneName')}>
+            <input value={laneName} maxLength={80} placeholder={t('newLane')} onChange={(e) => setLaneName(e.target.value)} className={inputClass} />
+          </Field>
+        )}
         <Field label={t('eventCategory')}>
           <select aria-label={t('eventCategory')} value={category} onChange={(e) => setCategory(e.target.value as Category | '')} className={`${selectClass} w-full`}>
             <option value="">{t('categoryAuto', { category: categoryLabel(resolveCategory({ title: newTitle })) })}</option>
@@ -140,9 +180,11 @@ function EventForm({ event }: { event: TimelineEvent }) {
           />
         </Field>
         <div className="flex gap-2">
-          <button type="button" onClick={remove} className="h-12 rounded-lg px-4 text-sm font-semibold text-danger hover:bg-line">
-            {t('deleteEvent')}
-          </button>
+          {!isNew && (
+            <button type="button" onClick={remove} className="h-12 rounded-lg px-4 text-sm font-semibold text-danger hover:bg-line">
+              {t('deleteEvent')}
+            </button>
+          )}
           <button
             type="submit"
             disabled={!result}
