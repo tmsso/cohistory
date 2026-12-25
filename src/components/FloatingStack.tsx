@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Toast } from './Toast'
 import { SelectionCard } from './SelectionCard'
 import { ComparePanel } from './ComparePanel'
+import { EmptyHint } from './EmptyHint'
 import { PlayPanel } from './PlayPanel'
 import { usePlayStore } from '../store/playStore'
 import { useUiStore } from '../store/uiStore'
@@ -30,6 +31,7 @@ export function FloatingStack() {
         <>
           <SelectionCard />
           <ComparePanel />
+          <EmptyHint />
         </>
       )}
     </div>

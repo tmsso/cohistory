@@ -54,8 +54,12 @@ function EventForm({ event, isNew = false }: { event: TimelineEvent; isNew?: boo
   const [laneId, setLaneId] = useState(event.laneId)
   const [laneName, setLaneName] = useState('')
   const [kind, setKind] = useState(event.kind)
-  const [start, setStart] = useState(() => dateInput(event.kind === 'point' ? event.date : event.start))
-  const [end, setEnd] = useState(() => dateInput(event.kind === 'point' ? event.date : event.end))
+  const [start, setStart] = useState(() => {
+    const date = dateInput(event.kind === 'point' ? event.date : event.start)
+    // With nothing on the timeline, the year in view means nothing either.
+    return isNew && doc.events.length === 0 ? { ...date, year: { text: '', bce: false } } : date
+  })
+  const [end, setEnd] = useState(() => (event.kind === 'point' ? start : dateInput(event.end)))
   const [category, setCategory] = useState<Category | ''>(event.category ?? '')
   const [level, setLevel] = useState<Level>(() => levelOf(event.importance))
   const [description, setDescription] = useState(() => (event.description ? localize(event.description) : ''))
