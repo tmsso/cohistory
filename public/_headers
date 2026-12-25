@@ -6,6 +6,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
-# These names change with their content.
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+# No long-lived caching for /assets/*: the rule would also apply to a file that is missing
+# for a moment during a deployment, and browsers would remember that for a year. The
+# service worker already keeps these files on the device.

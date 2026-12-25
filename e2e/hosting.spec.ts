@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, open, test } from './helpers'
 
 // Every other browser test runs under the same headers and fails on a console
@@ -22,4 +23,10 @@ test('a link to the site shows a preview with a picture that exists', async ({ p
   const image = await page.locator('meta[property="og:image"]').getAttribute('content')
   const file = await page.request.get(new URL(image!).pathname)
   expect(file.headers()['content-type']).toBe('image/png')
+})
+
+test('hosting neither disguises a missing file nor lets browsers keep it', () => {
+  // Both rules once turned a file missing during a deployment into a lasting blank page.
+  expect(readFileSync('wrangler.jsonc', 'utf8')).not.toContain('"not_found_handling"')
+  expect(readFileSync('public/_headers', 'utf8')).not.toMatch(/^\s+Cache-Control/m)
 })
