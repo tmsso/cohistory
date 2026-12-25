@@ -6,6 +6,10 @@ Use the hosted address, not a local build. Allow about 20 minutes.
 Report by case number, e.g. "P4 fails: the keyboard hides Save". Anything not
 mentioned counts as passed. Say which phone and browser you used.
 
+**iPhone:** the app on the home screen and the page in Safari keep separate timelines. Install
+first and test in the app, or carry a timeline over with *Export* and *Import*. Safari also
+deletes a site's data after seven days without a visit; the installed app is exempt.
+
 ## A. Installing and offline
 
 | # | Do this | Expect |
@@ -35,7 +39,7 @@ mentioned counts as passed. Say which phone and browser you used.
 | P13 | Tap an event → *Edit*, change the title, save, then *Undo* | The old title is back |
 | P14 | Zoom far out, then add an event | You can still see it after closing its card |
 | P15 | Magnifier → type part of a name → tap a result | The timeline goes there; the card does not cover the event |
-| P16 | Menu → *Start an empty timeline*, add a first event, then *Undo* or import your export | Works from nothing; your old timeline can be brought back |
+| P16 | Menu → *Start an empty timeline*, then *Undo* in the message straight away | Your timeline is back. **The offer lasts 5 seconds and ends with the next edit** |
 
 ## D. Keeping data
 
@@ -43,7 +47,7 @@ mentioned counts as passed. Say which phone and browser you used.
 |---|---|---|
 | P17 | Make an edit, switch to another app at once, force-close, reopen | The edit is there |
 | P18 | Open the address in a second browser tab, then return to the first | The first says *Open in another tab*; *Continue here* works |
-| P19 | *Export timeline*, then import that file | The file lands in Downloads or Files; the import restores everything |
+| P19 | *Export timeline* and check that you have the file. Then *Start an empty timeline*, add a first event, and import the file | The file is in Downloads or Files; starting from nothing works; the import restores everything |
 | P20 | Firefox only: make a first edit | Firefox may ask to store data permanently; either answer is fine |
 
 ## E. Real data and language

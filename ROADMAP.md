@@ -30,6 +30,9 @@ Known gaps:
   the time cursor were only checked in a headless desktop browser. The cases to try are in
   [docs/manual-tests/phone-pass.md](docs/manual-tests/phone-pass.md).
 - **Not hosted yet.** The configuration is in the repository; the owner still has to connect it.
+- **On an iPhone, Safari deletes the timeline after seven days without a visit**, unless the app is
+  on the home screen. The installed app does not see the timeline made in Safari.
+- **Replacing the whole timeline can be undone for only five seconds**, or until the next edit.
 - **Categories are guessed from English titles only.** A Hungarian title becomes "General"
   unless a category is picked in the form.
 - **Wikidata is best effort.** Imports take roughly 5–20 s and depend on a free public service.
