@@ -6,6 +6,7 @@ in the browser, works offline, and has no accounts or server.
 
 - Zoom, pan, jump to a year, or compare one year across all lanes
 - Add lanes from [Wikidata](https://www.wikidata.org), e.g. "Japan, 1600–1900"
+- Add your own events, or start from an empty timeline; find events by name
 - Rename, reorder, split and merge lanes; add your own notes and reactions
 - Two small games in Play mode
 - English and Hungarian
@@ -36,3 +37,4 @@ address: changing the address leaves them behind unless people export them first
 
 [DESIGN.md](DESIGN.md) covers the data model and architecture, [ROADMAP.md](ROADMAP.md)
 the plan and its status, and [IDEAS.md](IDEAS.md) what was considered and set aside.
+[docs/manual-tests/phone-pass.md](docs/manual-tests/phone-pass.md) lists what to try on a real phone.

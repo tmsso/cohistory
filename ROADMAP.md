@@ -22,14 +22,16 @@ Tailwind v4, Canvas render layer + DOM overlay, no backend). Shipped so far:
 
 - **Batches 1–14** — see the status note under each batch. Batches 2 and 4–14 were built in
   one long run on 2026-12-24, as a stack of pull requests with CI.
+- **Batch 15** — own events, data safety and hosting setup (2026-12-25).
 
 Known gaps:
 
-- **No way to add or edit a single event by hand.** Events come from the demo, a JSON file
-  or Wikidata. No batch covers this yet.
 - **Not verified on real devices:** PWA installation, iOS Safari, and the 60 fps target for
-  the time cursor were only checked in a headless desktop browser.
-- **Two open tabs overwrite each other's saves**; the last one to save wins.
+  the time cursor were only checked in a headless desktop browser. The cases to try are in
+  [docs/manual-tests/phone-pass.md](docs/manual-tests/phone-pass.md).
+- **Not hosted yet.** The configuration is in the repository; the owner still has to connect it.
+- **Categories are guessed from English titles only.** A Hungarian title becomes "General"
+  unless a category is picked in the form.
 - **Wikidata is best effort.** Imports take roughly 5–20 s and depend on a free public service.
 - **`user-scalable=no` stays**, by decision; the in-app text-size setting is the alternative.
 
@@ -543,6 +545,33 @@ restores the exact prior view); guess-the-year scores by the three thresholds; s
 feedback is animated and readable at 390px; game state persists locally.
 
 **Size:** L.
+
+---
+
+## Batch 15 — Your own events, on safe ground
+
+> **Status: built (December 2026)**; hosting is configured but not connected yet.
+
+**Goal:** people can put their own history on the timeline without fear of losing it.
+
+- **Data safety:** one tab owns the timeline and the newest wins; a crash screen offers
+  export; the browser is asked not to evict the data after the first edit.
+- **Hosting:** Cloudflare Workers, files only, with security headers and link previews.
+- **Events:** add, edit and delete from a form, with undo.
+- **Starting empty**, and naming the timeline.
+- **Search** by name or description.
+
+Decisions:
+
+- **Hosting on Cloudflare, not Vercel.** Saves and installed apps are tied to the web address,
+  so the host should be one there is no reason to leave: static files are free without a
+  traffic limit, and use is not restricted to non-commercial projects.
+- **A hand edit beats Wikidata.** An edited event is left alone by updates, and a deleted one
+  does not come back. There is no "back to the original" yet; importing the lane anew gives it.
+- **No canvas gesture for adding.** Tap, double tap and drag are taken, and telling them apart
+  has already caused bugs.
+- **Importance in three steps** (major, normal, detail) instead of 0–100.
+- **A typed title belongs to every language;** editing an imported one changes the language in use.
 
 ---
 
