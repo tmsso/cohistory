@@ -5,12 +5,12 @@ import { inputClass, selectClass } from './fields'
 import { useTimelineStore } from '../store/timelineStore'
 import { useUiStore } from '../store/uiStore'
 import { withUndo } from '../store/undo'
-import { revealEvent } from '../store/viewTween'
+import { showEvent } from '../store/showEvent'
 import { CATEGORIES, categoryLabel, resolveCategory, type Category } from '../categories'
 import { dateInput, readDate } from '../lib/dateInput'
 import { addEvent, deleteEvent, importanceFor, levelOf, LEVELS, replaceEvent, retext, type Level } from '../lib/eventOps'
 import { newId } from '../lib/laneOps'
-import { childrenOf, subtreeIds, visibleLanes } from '../lib/lanes'
+import { childrenOf } from '../lib/lanes'
 import { xToYear, zoomToShow } from '../lib/scale'
 import { toFractionalYear } from '../lib/time'
 import { localize, t } from '../i18n'
@@ -100,12 +100,7 @@ function EventForm({ event, isNew = false }: { event: TimelineEvent; isNew?: boo
       : replaceEvent(doc, event)
     withUndo(t(isNew ? 'eventAdded' : 'eventSaved', { title: localize(event.title) }), () => setDoc(after), { movesView: true })
     close()
-    // The row on screen may be that of a collapsed parent.
-    const row = visibleLanes(after, useTimelineStore.getState().expandedLaneIds).find(
-      (l) => l.lane.id === event.laneId || (!l.own && subtreeIds(after, l.lane.id).includes(event.laneId)),
-    )
-    if (row) useUiStore.getState().revealLane(row.lane.id)
-    revealEvent(event, { zoomIn: true })
+    showEvent(event)
   }
   const remove = () => {
     const { setDoc } = useTimelineStore.getState()

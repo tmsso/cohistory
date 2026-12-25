@@ -11,11 +11,15 @@ import { ImportSheet } from './components/ImportSheet'
 import { JumpSheet } from './components/JumpSheet'
 import { LaneSheet } from './components/LaneSheet'
 import { EventSheet } from './components/EventSheet'
+import { SearchSheet } from './components/SearchSheet'
 import { Dock } from './components/Dock'
 import { FloatingStack } from './components/FloatingStack'
 import { Onboarding } from './components/Onboarding'
 import { FullScreenNotice, NoticeButton } from './components/FullScreenNotice'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
+
+const iconButton =
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-ink-muted transition-colors hover:bg-line hover:text-ink'
 
 export default function App() {
   // No component below is memoised, so subscribing here re-renders every string.
@@ -58,14 +62,19 @@ export default function App() {
           >
             {t('playExit')}
           </button>
-        ) : <button
-          type="button"
-          aria-label={t('menu')}
-          onClick={() => openSheet('menu')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-ink-muted transition-colors hover:bg-line hover:text-ink"
-        >
-          ⋯
-        </button>}
+        ) : (
+          <div className="flex shrink-0">
+            <button type="button" aria-label={t('searchEvents')} onClick={() => openSheet('search')} className={iconButton}>
+              <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 fill-none stroke-current stroke-2">
+                <circle cx="8.5" cy="8.5" r="5.5" />
+                <path d="M13 13l4.5 4.5" strokeLinecap="round" />
+              </svg>
+            </button>
+            <button type="button" aria-label={t('menu')} onClick={() => openSheet('menu')} className={iconButton}>
+              ⋯
+            </button>
+          </div>
+        )}
       </header>
 
       <main className="relative min-h-0 flex-1">
@@ -78,6 +87,7 @@ export default function App() {
 
       <Dock />
       {sheet === 'menu' && <MenuSheet />}
+      {sheet === 'search' && <SearchSheet />}
       {sheet === 'jump' && <JumpSheet />}
       {sheet === 'import' && <ImportSheet />}
       {sheet === 'lane' && sheetLaneId && <LaneSheet laneId={sheetLaneId} />}
